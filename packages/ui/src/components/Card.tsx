@@ -5,15 +5,15 @@ import type { SwellElementProps } from "../motion/props.js";
 import { cn } from "../utils/cn.js";
 
 const cardStyles = cva(
-  "sw-box swell:rounded-sw-panel swell:border swell:border-sw-line swell:p-5 swell:text-sw-ink",
+  "sw-box swell:relative swell:rounded-sw-panel swell:border swell:border-sw-line swell:p-5 swell:text-sw-ink",
   {
     variants: {
       variant: {
         default: "swell:bg-sw-surface",
         elevated: "swell:bg-sw-surface swell:shadow-sw-raised",
-        glass: "swell:bg-sw-surface/65 swell:backdrop-blur-lg",
+        glass: "sw-glass swell:backdrop-blur-xl swell:backdrop-saturate-[1.8]",
         interactive:
-          "swell:bg-sw-surface swell:transition-shadow swell:hover:shadow-sw-raised swell:focus-within:shadow-sw-raised",
+          "sw-interactive swell:bg-sw-surface swell:hover:shadow-sw-raised swell:focus-within:shadow-sw-raised",
       },
     },
     defaultVariants: { variant: "default" },
@@ -26,7 +26,7 @@ export type CardProps = SwellElementProps<"div"> &
 export function Card({ variant, className, ...props }: CardProps) {
   return (
     <motion.div
-      whileHover={variant === "interactive" ? { y: -3 } : undefined}
+      whileHover={variant === "interactive" ? { y: -5 } : undefined}
       transition={spring}
       {...props}
       className={cn(cardStyles({ variant }), className)}

@@ -96,3 +96,229 @@
     }
   }
 }
+
+@layer components {
+  .sw-button:not([data-variant="ghost"]) {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 18%),
+      inset 0 -1px 1px #0001,
+      0 1px 2px #0b16221a,
+      0 4px 8px #0b16220d;
+    transition-property: background-color, color, box-shadow;
+  }
+  .sw-button:not([data-variant="ghost"]):enabled:active {
+    box-shadow:
+      inset 0 2px 4px #0002,
+      0 1px 1px #0001;
+  }
+  .sw-shimmer {
+    overflow: hidden;
+    isolation: isolate;
+    background-image: linear-gradient(
+      170deg,
+      #ffffff24,
+      transparent 50%,
+      #0001
+    );
+  }
+  .sw-shimmer::before,
+  .sw-shimmer::after,
+  .sw-copy[data-status="success"]::after,
+  .sw-spotlight::before,
+  .sw-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .sw-shimmer::before {
+    background: linear-gradient(
+      110deg,
+      transparent 28%,
+      #ffffff24 44%,
+      #ffffff66 50%,
+      #ffffff24 55%,
+      transparent 72%
+    );
+    transform: translateX(-110%);
+    animation: sw-shine 3.2s ease-in-out infinite;
+  }
+  [data-theme="dark"] .sw-shimmer::before,
+  .dark .sw-shimmer::before {
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      #9bc2ff77 48%,
+      #fff 52%,
+      transparent 75%
+    );
+  }
+  .sw-shimmer::after {
+    box-shadow:
+      inset 0 0 0 1px #ffffff40,
+      inset 0 2px 0 #ffffff1a;
+  }
+  .sw-copy[data-status="success"] {
+    color: #079b72;
+  }
+  .sw-copy[data-status="success"]::after {
+    border: 1px solid currentColor;
+    opacity: 0;
+    animation: sw-pulse 0.62s ease-out;
+  }
+  .sw-switch {
+    box-shadow:
+      inset 0 1px 3px #0003,
+      inset 0 0 0 1px #0001;
+    transition-duration: 220ms;
+  }
+  .sw-thumb {
+    box-shadow:
+      0 1px 2px #0003,
+      0 2px 5px #0002,
+      inset 0 -1px 1px #0001;
+    transition: scale 180ms cubic-bezier(0.2, 0.8, 0.2, 1.4);
+  }
+  .sw-switch:enabled:active .sw-thumb {
+    scale: 1.26 0.94;
+    translate: 2px 0;
+  }
+  .sw-switch:enabled:active .sw-thumb[data-state="checked"] {
+    translate: -2px 0;
+  }
+  .sw-glass {
+    border-color: #ffffff52;
+    background:
+      linear-gradient(140deg, #ffffff40, transparent 53%, #ffffff18),
+      color-mix(in srgb, var(--sw-surface) 32%, transparent);
+    box-shadow:
+      inset 0 1px 0 #fffc,
+      inset 1px 0 0 #fff6,
+      inset 0 -1px 1px #fff3,
+      0 8px 32px #0c235518;
+  }
+  .sw-interactive {
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .sw-interactive:is(:hover, :focus-within) {
+    border-color: color-mix(in srgb, var(--sw-accent) 36%, var(--sw-line));
+  }
+  .sw-spotlight {
+    isolation: isolate;
+  }
+  .sw-spotlight::before,
+  .sw-spotlight::after {
+    background: radial-gradient(
+      circle var(--sw-radius) at var(--sw-x, 50%) var(--sw-y, 50%),
+      var(--sw-light),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.28s;
+    z-index: -1;
+  }
+  .sw-spotlight::after,
+  .sw-beam {
+    /* 在内侧绘制高光，父容器裁切溢出时仍能显示整圈边缘。 */
+    inset: 0;
+    padding: 1px;
+    mask:
+      linear-gradient(black, black) content-box,
+      linear-gradient(black, black);
+    mask-composite: exclude;
+  }
+  .sw-spotlight:hover::before {
+    opacity: 0.18;
+  }
+  .sw-spotlight:hover::after {
+    opacity: 1;
+  }
+  .sw-beam {
+    position: absolute;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+    z-index: 1;
+  }
+  .sw-beam > span {
+    position: absolute;
+    offset-path: border-box;
+    background: radial-gradient(
+      closest-side,
+      white,
+      currentColor 32%,
+      transparent
+    );
+    animation: sw-orbit linear infinite;
+  }
+  .sw-sparks,
+  .sw-sparks > span {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .sw-sparks > span {
+    width: 10px;
+    height: 2px;
+    top: -1px;
+    left: -5px;
+    border-radius: 99px;
+    background: currentColor;
+    box-shadow: 0 0 3px #fff9;
+  }
+  .sw-tabs {
+    background: var(--sw-soft);
+  }
+  .sw-tabs button {
+    color: var(--sw-muted);
+    transition: color 0.18s;
+  }
+  .sw-tabs button:is(:hover, [aria-pressed="true"]) {
+    color: var(--sw-ink);
+  }
+  .sw-indicator {
+    background: var(--sw-surface);
+    box-shadow:
+      0 1px 4px #0002,
+      0 0 0 1px #00000006;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sw-shimmer::before,
+    .sw-copy[data-status="success"]::after,
+    .sw-beam > span {
+      animation: none;
+    }
+    .sw-switch:enabled:active .sw-thumb {
+      scale: none;
+      translate: none;
+    }
+    .sw-spotlight:hover::before,
+    .sw-spotlight:hover::after {
+      opacity: 0;
+    }
+  }
+}
+@keyframes sw-shine {
+  60%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+@keyframes sw-orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes sw-pulse {
+  from {
+    opacity: 0.7;
+    scale: 0.78;
+  }
+  to {
+    opacity: 0;
+    scale: 1.28;
+  }
+}

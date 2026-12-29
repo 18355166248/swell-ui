@@ -51,7 +51,7 @@ try {
     [
       "--input-type=module",
       "--eval",
-      'import { Button, Switch, SwellMotionProvider } from "@swell/ui";',
+      'import { AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
     ],
     { cwd: host, stdio: "inherit" },
   );
@@ -61,7 +61,7 @@ try {
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
-    import { Button, Card, CopyButton, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+    import { AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
 
     export const app = (
       <SwellMotionProvider>
@@ -74,6 +74,18 @@ try {
             onClick={event => event.currentTarget.focus()}>保存</Button>
           <Switch aria-label="启用同步" defaultChecked />
           <CopyButton text="示例" />
+        </Card>
+        <SpotlightCard radius={180} color="#89abff" ref={createRef<HTMLDivElement>()}>
+          <BorderBeam duration={6} size={100} />
+          <Magnetic strength={0.2}>
+            <ClickSpark radius={52}><Button variant="shimmer">确认</Button></ClickSpark>
+          </Magnetic>
+        </SpotlightCard>
+        <Card variant="glass">
+          <NumberCounter value={1234} locales="zh-CN" format={{ style: "currency", currency: "CNY" }} />
+          <NumberCounter reducedMotion value={0.3} format={{style:"percent"}} />
+          <AnimatedTabs aria-label="视图" items={[{value:"one",label:"一"}]} value="one"
+            onValueChange={value => value.toUpperCase()} />
         </Card>
       </SwellMotionProvider>
     );
@@ -122,6 +134,15 @@ try {
     /\.swell\\:bg-sw-surface(?=\s*[,\{])[^{]*\{[^}]*background-color:\s*var\(--sw-surface\)/,
     "包内缺少默认 Card 的主题底色规则",
   );
+  for (const selector of [
+    ".sw-spotlight",
+    ".sw-shimmer",
+    ".sw-beam",
+    ".sw-glass",
+    ".swell\\:tabular-nums",
+  ]) {
+    assert.ok(css.includes(selector), "包内缺少 " + selector);
+  }
   console.log("独立 CSS 检查通过");
 } finally {
   rmSync(host, { recursive: true, force: true });

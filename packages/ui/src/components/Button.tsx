@@ -1,15 +1,16 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
 import { cn } from "../utils/cn.js";
 
 const buttonStyles = cva(
-  "sw-control swell:relative swell:inline-flex swell:shrink-0 swell:items-center swell:justify-center swell:whitespace-nowrap swell:rounded-sw-control swell:font-medium swell:select-none swell:transition-colors swell:disabled:opacity-55 swell:[&_svg]:shrink-0 swell:[&_svg]:size-[1.15em]",
+  "sw-control sw-button swell:relative swell:inline-flex swell:shrink-0 swell:items-center swell:justify-center swell:whitespace-nowrap swell:rounded-sw-control swell:font-medium swell:select-none swell:transition-colors swell:disabled:opacity-55 swell:[&_svg]:shrink-0 swell:[&_svg]:size-[1.15em]",
   {
     variants: {
       variant: {
+        shimmer: "sw-shimmer swell:bg-sw-primary swell:text-sw-inverse",
         primary:
           "swell:bg-sw-primary swell:text-sw-inverse swell:enabled:hover:bg-sw-primary/85",
         secondary:
@@ -48,6 +49,24 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
+  const reduced = useReducedMotion();
+  const hidden = reduced
+    ? { opacity: 0 }
+    : {
+        opacity: 0,
+        scale: 0.86,
+        y: 5,
+        filter: "blur(4px)",
+        rotate: size === "icon" ? -40 : 0,
+      };
+  const visible = {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    filter: "blur(0px)",
+    rotate: 0,
+  };
+  const transition = { ...spring, opacity: easeOut, filter: easeOut };
   const blocked = disabled || loading;
   const state = loading ? "loading" : success ? "success" : "idle";
   return (
@@ -57,6 +76,7 @@ export function Button({
       type={type}
       disabled={blocked}
       aria-busy={loading || undefined}
+      data-variant={variant ?? "primary"}
       data-status={state}
       className={cn(buttonStyles({ variant, size }), className)}
     >
@@ -64,21 +84,21 @@ export function Button({
       <motion.span
         className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
         initial={false}
-        animate={{ opacity: state === "idle" ? 1 : 0 }}
-        transition={easeOut}
+        animate={state === "idle" ? visible : hidden}
+        transition={transition}
       >
         {children}
       </motion.span>
-      <AnimatePresence>
+      <AnimatePresence initial={false} mode="popLayout">
         {state !== "idle" && (
           <motion.span
             key={state}
             aria-hidden="true"
             className="swell:absolute swell:inset-0 swell:inline-flex swell:items-center swell:justify-center"
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.7 }}
-            transition={spring}
+            initial={hidden}
+            animate={visible}
+            exit={hidden}
+            transition={transition}
           >
             {loading ? (
               <LoaderCircle className="swell:motion-safe:animate-sw-spin" />

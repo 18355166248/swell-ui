@@ -1,0 +1,377 @@
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ArrowUpRight,
+  Box,
+  Check,
+  CloudSun,
+  CodeXml,
+  Download,
+  Fingerprint,
+  Layers3,
+  MousePointer2,
+  Move,
+  Plus,
+  Save,
+  Sun,
+  Zap,
+} from "lucide-react";
+import {
+  AnimatedTabs,
+  BorderBeam,
+  Button,
+  Card,
+  CopyButton,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  SpotlightCard,
+  Switch,
+} from "@swell/ui";
+import { Landscape, Prism } from "./Artwork.js";
+
+export const categories = [
+  { value: "all", label: "全部" },
+  { value: "controls", label: "按钮与微交互" },
+  { value: "cards", label: "卡片与玻璃质感" },
+  { value: "motion", label: "动效原语" },
+] as const;
+export type Category = (typeof categories)[number]["value"];
+
+const variants = [
+  "primary",
+  "secondary",
+  "outline",
+  "ghost",
+  "danger",
+  "shimmer",
+] as const;
+function ButtonDemo() {
+  const [variant, setVariant] = useState<(typeof variants)[number]>("primary");
+  const [state, setState] = useState<
+    "idle" | "hover" | "press" | "loading" | "success"
+  >("idle");
+  useEffect(() => {
+    if (state !== "loading" && state !== "success") return;
+    const id = setTimeout(
+      () => setState(state === "loading" ? "success" : "idle"),
+      state === "loading" ? 1100 : 1600,
+    );
+    return () => clearTimeout(id);
+  }, [state]);
+  const busy = state === "loading" || state === "success";
+  return (
+    <div className="button-demo">
+      <select
+        aria-label="按钮样式"
+        value={variant}
+        onChange={(event) => setVariant(event.target.value as typeof variant)}
+      >
+        {variants.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+      <Button
+        variant={variant}
+        className="save"
+        loading={state === "loading"}
+        success={state === "success"}
+        onPointerEnter={() => !busy && setState("hover")}
+        onPointerLeave={() => !busy && setState("idle")}
+        onPointerDown={() => !busy && setState("press")}
+        onPointerCancel={() => !busy && setState("idle")}
+        onClick={() => setState("loading")}
+      >
+        <Save />
+        保存更改
+      </Button>
+      <div className="steps" aria-live="polite">
+        {Object.entries({
+          idle: "默认",
+          hover: "悬停",
+          press: "按压",
+          loading: "加载",
+          success: "完成",
+        }).map(([key, label]) => (
+          <span key={key} data-active={state === key}>
+            {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GlassDemo() {
+  const [day, setDay] = useState(false);
+  return (
+    <div className="scenery" data-day={day}>
+      <Landscape />
+      <Card variant="glass" className="weather">
+        <div>
+          <strong>{day ? "26" : "21"}°</strong>
+          <span>{day ? "晴朗" : "晚霞"} · 杭州</span>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="切换昼夜"
+          onClick={() => setDay(!day)}
+        >
+          {day ? <Sun /> : <CloudSun />}
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+function SwitchDemo() {
+  return (
+    <div className="switches">
+      <label>
+        <Zap size={16} />
+        触感反馈
+        <Switch defaultChecked />
+      </label>
+      <label>
+        <Layers3 size={16} />
+        背景模糊
+        <Switch />
+      </label>
+    </div>
+  );
+}
+
+function CopyDemo({ text }: { text: string }) {
+  const [error, setError] = useState(false);
+  return (
+    <div className="copy-demo">
+      <div className="snippet">
+        <code>{text}</code>
+        <CopyButton
+          text={text}
+          aria-label="复制参数"
+          onCopyError={() => setError(true)}
+          onCopied={() => setError(false)}
+        />
+      </div>
+      {error && <span role="status">剪贴板不可用，请手动复制</span>}
+    </div>
+  );
+}
+
+function DialogDemo({ text }: { text: string }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <CodeXml />
+          查看代码
+          <ArrowUpRight />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>弹簧动效代码</DialogTitle>
+          <DialogDescription>将当前弹簧参数应用到进场动画。</DialogDescription>
+        </DialogHeader>
+        <pre>{`<motion.div
+  initial={{ y: 24 }}
+  animate={{ y: 0 }}
+  transition={${text}}
+/>`}</pre>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>
+              <Check />
+              完成
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BeamDemo() {
+  const [fast, setFast] = useState(false);
+  return (
+    <Card className="beam-card">
+      <BorderBeam duration={fast ? 1.6 : 5} size={150} color="#3994ff" />
+      <Box size={22} />
+      <strong>Swell UI</strong>
+      <Button variant="secondary" size="sm" onClick={() => setFast(!fast)}>
+        {fast ? "减速" : "加速"}
+      </Button>
+    </Card>
+  );
+}
+
+function TabsDemo() {
+  const [tab, setTab] = useState("design");
+  return (
+    <AnimatedTabs
+      aria-label="展示模式"
+      value={tab}
+      onValueChange={setTab}
+      items={[
+        {
+          value: "design",
+          label: (
+            <>
+              <Layers3 size={15} />
+              设计
+            </>
+          ),
+        },
+        {
+          value: "code",
+          label: (
+            <>
+              <CodeXml size={15} />
+              代码
+            </>
+          ),
+        },
+        {
+          value: "export",
+          label: (
+            <>
+              <Download size={15} />
+              导出
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function InteractiveDemo() {
+  const [added, setAdded] = useState(false);
+  return (
+    <Card variant="interactive" className="interactive-card">
+      <span>
+        <Fingerprint />
+      </span>
+      <strong>触感动效</strong>
+      <Button
+        size="icon"
+        aria-pressed={added}
+        aria-label="收藏触感动效"
+        variant="ghost"
+        onClick={() => setAdded(!added)}
+      >
+        {added ? <Check /> : <Plus />}
+      </Button>
+    </Card>
+  );
+}
+
+export function Gallery({
+  category,
+  snippet,
+}: {
+  category: Category;
+  snippet: string;
+}) {
+  const items: {
+    name: string;
+    hint: string;
+    groups: Category[];
+    content: ReactNode;
+    theme?: string;
+  }[] = [
+    {
+      name: "Button",
+      hint: "点击保存，体验五种状态",
+      groups: ["controls"],
+      content: <ButtonDemo />,
+    },
+    {
+      name: "Spotlight Card",
+      hint: "移动光标，追踪光源",
+      groups: ["cards", "motion"],
+      content: <Prism />,
+      theme: "spot",
+    },
+    {
+      name: "Liquid Glass",
+      hint: "点击天气图标，切换昼夜",
+      groups: ["cards"],
+      content: <GlassDemo />,
+      theme: "glass",
+    },
+    {
+      name: "Switch",
+      hint: "按住开关，观察滑块拉伸",
+      groups: ["controls"],
+      content: <SwitchDemo />,
+    },
+    {
+      name: "Copy Button",
+      hint: "复制当前弹簧参数",
+      groups: ["controls"],
+      content: <CopyDemo text={snippet} />,
+    },
+    {
+      name: "Dialog",
+      hint: "打开面板，按 Esc 关闭",
+      groups: ["controls"],
+      content: <DialogDemo text={snippet} />,
+    },
+    {
+      name: "Border Beam",
+      hint: "切换边缘光束的速度",
+      groups: ["cards", "motion"],
+      content: <BeamDemo />,
+      theme: "beam",
+    },
+    {
+      name: "Animated Tabs",
+      hint: "切换选项，观察弹性滑动",
+      groups: ["motion"],
+      content: <TabsDemo />,
+    },
+    {
+      name: "Interactive Card",
+      hint: "悬停抬升，点击收藏",
+      groups: ["cards"],
+      content: <InteractiveDemo />,
+    },
+  ];
+  const visible = items.filter(
+    (item) => category === "all" || item.groups.includes(category),
+  );
+  return (
+    <section className="gallery">
+      <div className="section-title">
+        <h2>组件画廊</h2>
+        <span>{String(visible.length).padStart(2, "0")}</span>
+      </div>
+      <div className="grid-demos" data-category={category}>
+        {visible.map(({ name, hint, content, theme }) => {
+          const Shell = theme === "spot" ? SpotlightCard : Card;
+          return (
+            <Shell
+              key={name}
+              className={`demo ${theme ?? ""}`}
+              {...(theme === "spot" ? { color: "#67bdff" } : {})}
+            >
+              <h3>{name}</h3>
+              <div className="example">{content}</div>
+              <p>
+                {theme === "spot" ? <Move /> : <MousePointer2 />}
+                {hint}
+              </p>
+            </Shell>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

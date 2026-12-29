@@ -7,6 +7,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AnimatedTabs,
+  BorderBeam,
+  ClickSpark,
+  Magnetic,
+  NumberCounter,
+  SpotlightCard,
   Button,
   Card,
   CopyButton,
@@ -17,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Switch,
-} from "../src";
+} from "../src/index.js";
 
 describe("Button", () => {
   it("保留原生按钮语义并响应点击", () => {
@@ -220,4 +226,135 @@ it("Card 合并传入的布局样式，保留变体", () => {
   );
   expect(screen.getByText("预览")).toHaveClass("p-3", "swell:shadow-sw-raised");
   expect(screen.getByText("预览")).not.toHaveClass("swell:p-5");
+});
+
+it("流光按钮保持原生点击语义，点击火花使用触发坐标并自动收回", async () => {
+  const click = vi.fn();
+  const { container } = render(
+    <Magnetic>
+      <ClickSpark>
+        <Button variant="shimmer" onClick={click}>
+          点亮
+        </Button>
+      </ClickSpark>
+    </Magnetic>,
+  );
+  const button = screen.getByRole("button", { name: "点亮" });
+  expect(button).toHaveClass("sw-shimmer");
+  fireEvent.click(button, { detail: 1, clientX: 34, clientY: 15 });
+  expect(click).toHaveBeenCalledOnce();
+  const sparks = container.querySelector(".sw-sparks");
+  expect(sparks).toHaveAttribute("aria-hidden", "true");
+  expect(sparks).toHaveStyle({ left: "34px", top: "15px" });
+  expect(sparks?.children).toHaveLength(10);
+  await waitFor(() => expect(sparks).not.toBeInTheDocument());
+});
+
+it("子元素阻止默认行为时不播放火花", () => {
+  const { container } = render(
+    <ClickSpark>
+      <Button onClick={(event) => event.preventDefault()}>取消</Button>
+    </ClickSpark>,
+  );
+  fireEvent.click(screen.getByRole("button"));
+  expect(container.querySelector(".sw-sparks")).toBeNull();
+});
+
+it("追光保留宿主指针事件，玻璃卡片和光束可叠加", () => {
+  const move = vi.fn();
+  const { container } = render(
+    <SpotlightCard variant="glass" radius={155} onPointerMove={move}>
+      <BorderBeam duration={7} />
+      卡片
+    </SpotlightCard>,
+  );
+  const card = screen.getByText("卡片");
+  expect(card).toHaveClass(
+    "sw-glass",
+    "sw-spotlight",
+    "swell:backdrop-blur-xl",
+  );
+  fireEvent(
+    card,
+    new MouseEvent("pointermove", { bubbles: true, clientX: 21, clientY: 45 }),
+  );
+  expect(move).toHaveBeenCalledOnce();
+  expect(card.style.getPropertyValue("--sw-x")).toBe("21px");
+  expect(card.style.getPropertyValue("--sw-y")).toBe("45px");
+  expect(card.style.getPropertyValue("--sw-radius")).toBe("155px");
+  expect(container.querySelector(".sw-beam>span")).toHaveStyle({
+    animationDuration: "7s",
+  });
+});
+
+it("分段选择支持点击和键盘循环，选中项由宿主控制", () => {
+  const onValueChange = vi.fn();
+  const props = {
+    items: [
+      { value: "one", label: "文章" },
+      { value: "two", label: "图片" },
+    ],
+    onValueChange,
+    "aria-label": "分类",
+  };
+  const { rerender } = render(<AnimatedTabs {...props} value="one" />);
+  const first = screen.getByRole("button", { name: "文章" });
+  const last = screen.getByRole("button", { name: "图片" });
+  fireEvent.click(last);
+  expect(onValueChange).toHaveBeenCalledWith("two");
+  expect(first).toHaveAttribute("aria-pressed", "true");
+  rerender(<AnimatedTabs {...props} value="two" />);
+  expect(last).toHaveAttribute("aria-pressed", "true");
+  fireEvent.keyDown(last, { key: "ArrowRight" });
+  expect(onValueChange).toHaveBeenLastCalledWith("one");
+  expect(first).toHaveFocus();
+});
+
+it.each([
+  [0.5, { style: "percent" }, "50%"],
+  [1248, { style: "currency", currency: "USD" }, "$1,248.00"],
+] as const)(
+  "数字 %s 使用指定格式、等宽数字并允许关闭动效",
+  (value, format, expected) => {
+    const { container } = render(
+      <NumberCounter
+        value={value}
+        locales="en-US"
+        format={format}
+        reducedMotion
+      />,
+    );
+    const counter = container.querySelector("number-flow-react");
+    expect(counter).toHaveClass("swell:tabular-nums");
+    expect(counter).toHaveProperty("animated", false);
+    expect(counter).toHaveProperty("data.valueAsString", expected);
+  },
+);
+
+it("磁吸只跟随鼠标，指针离开后恢复原位并解除监听", async () => {
+  const { container, unmount } = render(
+    <Magnetic>
+      <Button>磁吸</Button>
+    </Magnetic>,
+  );
+  const root = container.firstElementChild as HTMLElement;
+  const content = root.firstElementChild as HTMLElement;
+  const bounds = vi
+    .spyOn(root, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(10, 10, 80, 40));
+  function move(pointerType: string) {
+    const event = new MouseEvent("pointermove", { clientX: 85, clientY: 30 });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
+    fireEvent(window, event);
+  }
+  move("touch");
+  expect(bounds).not.toHaveBeenCalled();
+  move("mouse");
+  await waitFor(() => expect(content.style.transform).toContain("translateX"));
+  fireEvent(document, new Event("pointerleave"));
+  await waitFor(() => expect(content.style.transform).toBe("none"));
+  unmount();
+  bounds.mockClear();
+  move("mouse");
+  expect(bounds).not.toHaveBeenCalled();
 });

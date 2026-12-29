@@ -1,5 +1,5 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   createContext,
   useContext,
@@ -52,6 +52,10 @@ export function DialogContent({
   ...props
 }: DialogContentProps) {
   const open = useContext(OpenContext);
+  const reduced = useReducedMotion();
+  const hidden = reduced
+    ? { opacity: 0 }
+    : { opacity: 0, y: 10, scale: 0.96, filter: "blur(6px)" };
   return (
     <AnimatePresence>
       {/* 延后卸载整个 Portal，让遮罩和面板都能完成退出动画，再由 Radix 恢复焦点。 */}
@@ -59,7 +63,7 @@ export function DialogContent({
         <RadixDialog.Portal key="dialog" forceMount container={container}>
           <RadixDialog.Overlay asChild>
             <motion.div
-              className="swell:fixed swell:inset-0 swell:z-50 swell:bg-sw-scrim swell:backdrop-blur-[3px]"
+              className="swell:fixed swell:inset-0 swell:z-50 swell:bg-sw-scrim swell:backdrop-blur-sm"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -75,15 +79,10 @@ export function DialogContent({
             )}
           >
             <motion.div
-              initial={{ opacity: 0, y: 14, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{
-                opacity: 0,
-                y: 8,
-                scale: 0.97,
-                transition: { ...spring, opacity: easeOut },
-              }}
-              transition={{ ...spring, opacity: easeOut }}
+              initial={hidden}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+              exit={hidden}
+              transition={{ ...spring, opacity: easeOut, filter: easeOut }}
             >
               {children}
             </motion.div>

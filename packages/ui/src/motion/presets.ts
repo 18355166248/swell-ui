@@ -8,8 +8,8 @@ export const spring = {
 } satisfies Transition;
 
 export const press = {
-  whileHover: { scale: 1.018 },
-  whileTap: { scale: 0.955 },
+  whileHover: { scale: 1.012, y: -1 },
+  whileTap: { scale: 0.977, y: 1.5 },
   transition: { type: "spring", stiffness: 540, damping: 26, mass: 0.6 },
 } satisfies MotionProps;
 

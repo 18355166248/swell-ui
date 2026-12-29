@@ -1,5 +1,6 @@
 import { Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "../utils/cn.js";
 import { Button, type ButtonProps } from "./Button.js";
 
 export type CopyButtonProps = Omit<
@@ -56,6 +57,7 @@ export function CopyButton({
       size="icon"
       variant="ghost"
       {...props}
+      className={cn("sw-copy", props.className)}
       aria-label={
         status === "copied"
           ? "已复制"

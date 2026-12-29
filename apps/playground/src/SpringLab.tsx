@@ -147,6 +147,7 @@ export function SpringLab({
             </span>
             <input
               type="range"
+              aria-label={label}
               {...range}
               value={params[key]}
               onChange={(event) =>

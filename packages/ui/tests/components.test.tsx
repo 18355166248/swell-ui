@@ -736,6 +736,47 @@ it.each([
   },
 );
 
+it.each([
+  ["Dialog", DialogContent],
+  ["Drawer", DrawerContent],
+] as const)(
+  "%s 按 Esc 关闭 80ms 后快速重开，焦点回到复用的面板内",
+  async (_, Content) => {
+    render(
+      <Dialog>
+        <DialogTrigger>打开</DialogTrigger>
+        <Content>
+          <DialogTitle>偏好设置</DialogTitle>
+          <DialogDescription>调整动效</DialogDescription>
+          <DialogClose>关闭</DialogClose>
+        </Content>
+      </Dialog>,
+    );
+    const trigger = screen.getByRole("button", { name: "打开" });
+    fireEvent.click(trigger);
+    const panel = await screen.findByRole("dialog");
+    const close = screen.getByRole("button", { name: "关闭" });
+    await waitFor(() => expect(close).toHaveFocus());
+    // 等待面板进场，避免首帧前就关闭、动画原地结束而未覆盖退场复用。
+    await waitFor(() => expect(panel.style.transform).toBe("none"));
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveAttribute("inert");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBe(panel);
+    expect(panel).not.toHaveAttribute("inert");
+    expect(trigger.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(panel.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.closest('[aria-hidden="true"]')).toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+  },
+);
+
 describe("Toast", () => {
   afterEach(() => vi.useRealTimers());
   function Notifications() {

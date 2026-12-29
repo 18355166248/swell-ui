@@ -9,6 +9,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   type RefObject,
   type ComponentProps,
@@ -62,6 +63,16 @@ function PanelPortal({
   const trigger = useContext(TriggerContext);
   const panel = useRef<HTMLDivElement>(null);
   const panelRef = useComposedRefs(ref, panel);
+  const wasPresent = useRef(present);
+  useLayoutEffect(() => {
+    // 取消退场会复用 Radix FocusScope，不会再触发挂载聚焦。解除 inert 后在绘制前收回焦点。
+    const reopening = present && !wasPresent.current;
+    wasPresent.current = present;
+    const node = panel.current;
+    if (reopening && node && !node.contains(node.ownerDocument.activeElement)) {
+      node.focus({ preventScroll: true });
+    }
+  }, [present]);
   useEffect(() => {
     if (present || !panel.current) return;
     const doc = panel.current.ownerDocument;

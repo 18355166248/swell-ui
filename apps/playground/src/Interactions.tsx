@@ -32,7 +32,6 @@ import {
   TextScramble,
   TiltCard3D,
   TiltCard3DItem,
-  TracingBeam,
 } from "@swell/ui";
 import "./Interactions.css";
 
@@ -205,19 +204,17 @@ export function Interactions() {
         <h2 id="interaction-title">高阶交互</h2>
         <span>0.3.0</span>
       </div>
-      <TracingBeam>
-        <div className="grid-demos">
-          {examples.map(([name, hint, Example]) => (
-            <Card key={name} className="demo">
-              <h3>{name}</h3>
-              <div className="example">
-                <Example />
-              </div>
-              <p>{hint}</p>
-            </Card>
-          ))}
-        </div>
-      </TracingBeam>
+      <div className="grid-demos">
+        {examples.map(([name, hint, Example]) => (
+          <Card key={name} className="demo">
+            <h3>{name}</h3>
+            <div className="example">
+              <Example />
+            </div>
+            <p>{hint}</p>
+          </Card>
+        ))}
+      </div>
     </section>
   );
 }

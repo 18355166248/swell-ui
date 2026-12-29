@@ -1,3 +1,4 @@
+import { SiteCopy } from "./site/Controls.js";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -21,7 +22,6 @@ import {
   BorderBeam,
   Button,
   Card,
-  CopyButton,
   Dialog,
   DialogClose,
   DialogContent,
@@ -64,15 +64,7 @@ import {
   RippleDemo,
 } from "./GalleryExamples.js";
 
-export const categories = [
-  { value: "all", label: "全部" },
-  { value: "controls", label: "按钮与微交互" },
-  { value: "forms", label: "表单" },
-  { value: "feedback", label: "反馈与浮层" },
-  { value: "cards", label: "卡片与玻璃质感" },
-  { value: "motion", label: "动效原语" },
-] as const;
-export type Category = (typeof categories)[number]["value"];
+import type { Category } from "./site/routes.js";
 
 const variants = [
   "primary",
@@ -199,7 +191,7 @@ function CopyDemo({
     <div className="copy-demo">
       <div className="snippet">
         <code>{text}</code>
-        <CopyButton
+        <SiteCopy
           text={text}
           aria-label="复制参数"
           material={material}
@@ -329,13 +321,16 @@ function InteractiveDemo() {
 export function Gallery({
   category,
   snippet,
+  material,
+  onMaterial,
+  target,
 }: {
   category: Category;
   snippet: string;
+  material?: ButtonMaterial;
+  onMaterial?: (value: ButtonMaterial) => void;
+  target?: string;
 }) {
-  const [material, setMaterial] = useState<ButtonMaterial | undefined>(() =>
-    location.hash === "#button-materials" ? "liquid" : undefined,
-  );
   const items: {
     name: string;
     hint: string;
@@ -538,22 +533,19 @@ export function Gallery({
   );
   return (
     <section className="gallery">
-      <div className="section-title">
-        <h2>组件画廊</h2>
-        <span>{String(visible.length).padStart(2, "0")}</span>
-      </div>
-      {(category === "all" || category === "controls") && (
-        <ButtonMaterials
-          material={material ?? "default"}
-          onChange={setMaterial}
-        />
+      {material && onMaterial && (
+        <ButtonMaterials material={material} onChange={onMaterial} />
       )}
       <div className="grid-demos" data-category={category}>
         {visible.map(({ name, hint, content, theme }) => {
+          const id = `component-${name === "Interactive Card" ? "Card" : name.replaceAll(" ", "")}`;
           const Shell = theme === "spot" ? SpotlightCard : Card;
           return (
             <Shell
               key={name}
+              id={id}
+              data-current={target === id}
+              tabIndex={-1}
               className={`demo ${theme ?? ""}`}
               {...(theme === "spot" ? { color: "#67bdff" } : {})}
             >

@@ -67,19 +67,25 @@ import {
   useToast,
 } from "@swell/ui";
 
+import { useSession } from "./site/navigation.js";
+
 export function InputDemo() {
+  const [username, setUsername] = useSession("username", "swell");
   const [error, setError] = useState(false);
   return (
     <div className="sample-stack">
       <Input
         prefix={<AtSign size={16} />}
         aria-label="用户名"
-        defaultValue="swell"
+        value={username}
         placeholder="输入用户名"
         clearable
         error={error}
         aria-describedby={error ? "username-error" : undefined}
-        onChange={() => setError(false)}
+        onChange={(event) => {
+          setUsername(event.target.value);
+          setError(false);
+        }}
       />
       <div className="row">
         <span id="username-error" className={error ? "invalid" : undefined}>
@@ -94,7 +100,7 @@ export function InputDemo() {
 }
 
 export function SelectDemo() {
-  const [value, setValue] = useState("spring");
+  const [value, setValue] = useSession("preset", "spring");
   return (
     <div className="sample-stack">
       <Label htmlFor="preset">动效预设 · 两种写法同步选择</Label>
@@ -199,8 +205,8 @@ export function DrawerDemo() {
 }
 
 export function ProgressDemo() {
-  const [value, setValue] = useState(64);
-  const [pending, setPending] = useState(false);
+  const [value, setValue] = useSession("progress", 64);
+  const [pending, setPending] = useSession("pending", false);
   return (
     <div className="sample-stack">
       <div className="row">

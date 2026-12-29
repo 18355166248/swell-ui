@@ -1,3 +1,4 @@
+import { useSite } from "./site/Controls.js";
 import { useState } from "react";
 import { spring as createSpring } from "motion";
 import { motion, useReducedMotion } from "motion/react";
@@ -105,6 +106,7 @@ export function SpringLab({
   params: Parameters;
   onChange: (value: Parameters) => void;
 }) {
+  const { material } = useSite();
   const [compare, setCompare] = useState(true);
   const [run, setRun] = useState(0);
   function play() {
@@ -163,7 +165,7 @@ export function SpringLab({
             <Switch checked={compare} onCheckedChange={setCompare} />
             对比默认值
           </label>
-          <Button onClick={play}>
+          <Button material={material} onClick={play}>
             <Play fill="currentColor" />
             播放
           </Button>

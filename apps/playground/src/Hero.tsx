@@ -16,9 +16,11 @@ import {
   ShimmerButton,
 } from "@swell/ui";
 import { useReducedMotion } from "motion/react";
+import { useSite } from "./site/Controls.js";
 import { Waves } from "./Artwork.js";
 
 export function Hero() {
+  const { material } = useSite();
   const [count, setCount] = useState(12864);
   const reduced = useReducedMotion();
   const [live, setLive] = useState(!reduced);
@@ -38,15 +40,9 @@ export function Hero() {
     <section className="hero">
       <Waves />
       <div className="hero-intro">
-        <div className="eyebrow">
-          <i /> Motion Playground
-        </div>
-        <h1>
-          动效实验室<span>.</span>
-        </h1>
-        <p>从一次按压到一束流光，亲手试试每个细节。</p>
+        <h2>计数与点击反馈</h2>
         <div className="hero-actions">
-          <ShimmerButton onClick={() => change(100)}>
+          <ShimmerButton material={material} onClick={() => change(100)}>
             <Sparkles />
             流光按钮
           </ShimmerButton>

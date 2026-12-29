@@ -1,3 +1,4 @@
+import { SiteCopy } from "./site/Controls.js";
 import { useEffect, useState } from "react";
 import {
   AlignCenter,
@@ -16,19 +17,14 @@ import {
   AnimatedTabs,
   Button,
   ButtonGroup,
-  CopyButton,
   RippleButton,
   ShimmerButton,
   type ButtonMaterial,
 } from "@swell/ui";
 import "./ButtonMaterials.css";
 
-const materials = [
-  { value: "default", label: "默认" },
-  { value: "frosted", label: "磨砂" },
-  { value: "glass", label: "透明玻璃" },
-  { value: "liquid", label: "真实折射" },
-] as const;
+import { materials } from "./site/routes.js";
+import { useSession } from "./site/navigation.js";
 
 const alignments = [
   ["左对齐", AlignLeft],
@@ -43,16 +39,11 @@ export function ButtonMaterials({
   material: ButtonMaterial;
   onChange: (material: ButtonMaterial) => void;
 }) {
-  const [selected, setSelected] = useState("raised");
-  const [starred, setStarred] = useState(false);
-  const [alignment, setAlignment] = useState("居中");
+  const [selected, setSelected] = useSession("sample", "raised");
+  const [starred, setStarred] = useSession("starred", false);
+  const [alignment, setAlignment] = useSession("alignment", "居中");
   const [saving, setSaving] = useState<"idle" | "loading" | "success">("idle");
   const [copyError, setCopyError] = useState(false);
-
-  useEffect(() => {
-    if (location.hash === "#button-materials")
-      document.getElementById("button-materials")?.scrollIntoView();
-  }, []);
 
   useEffect(() => {
     if (saving === "idle") return;
@@ -257,7 +248,7 @@ export function ButtonMaterials({
       </div>
       <div className="material-code">
         <code>{snippet}</code>
-        <CopyButton
+        <SiteCopy
           aria-label="复制按钮代码"
           material={material}
           text={snippet}

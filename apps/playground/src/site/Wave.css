@@ -1,0 +1,162 @@
+.site-wave {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--art-height) + var(--art-top));
+  overflow: hidden;
+  background: #01040b;
+  mask-image: linear-gradient(black 71%, transparent);
+}
+.wave-art {
+  position: absolute;
+  width: clamp(100%, calc(var(--art-height) * 3), 300%);
+  height: var(--art-height);
+  top: var(--art-top);
+  left: 50%;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(transparent, black 8%);
+  user-select: none;
+}
+.wave-art img,
+.wave-caustics {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wave-caustics {
+  overflow: hidden;
+  mask-mode: luminance;
+  mask-size: 100% 100%;
+  mix-blend-mode: screen;
+}
+.wave-lens {
+  position: absolute;
+  top: -190px;
+  left: -190px;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(
+    circle,
+    #fff 1%,
+    #b0faffeb 12%,
+    #3caeffa6 36%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition:
+    opacity 0.35s,
+    transform 0.24s cubic-bezier(0.22, 0.68, 0.32, 1);
+}
+/* 以主图自身的明度遮罩留住暗部，反光只在浪峰和水纹上移动。 */
+.wave-caustics::before,
+.wave-caustics::after {
+  content: "";
+  position: absolute;
+  height: 100%;
+  width: 44%;
+  transform: translateX(-110%);
+  background: linear-gradient(
+    115deg,
+    transparent 17%,
+    #2367fc66 26%,
+    #80ebffc4 42%,
+    #fff 47%,
+    #2db3ff88 53%,
+    transparent 71%
+  );
+  animation: wave-light 6.4s linear infinite;
+}
+.wave-caustics::after {
+  animation-delay: -3.5s;
+  animation-direction: reverse;
+  background: linear-gradient(
+    55deg,
+    transparent 23%,
+    #84bdff88 48%,
+    #644dff44 54%,
+    transparent 73%
+  );
+}
+@keyframes wave-light {
+  to {
+    transform: translateX(240%);
+  }
+}
+.wave-glint {
+  position: absolute;
+  width: 12%;
+  height: 16%;
+  top: -8%;
+  left: -6%;
+  background:
+    radial-gradient(ellipse 52% 2%, white, transparent),
+    radial-gradient(ellipse 5% 32%, #ecffffb3, transparent),
+    radial-gradient(
+      closest-side,
+      white 0%,
+      #78caffad 9%,
+      #3989ff47 38%,
+      transparent 95%
+    );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: crest-light 6.4s linear infinite;
+}
+/* 浪尖轨迹按原图坐标定位，窄屏与主图一起裁切。 */
+@keyframes crest-light {
+  0%,
+  23% {
+    transform: translate(300%, 288%);
+    opacity: 0;
+  }
+  32% {
+    transform: translate(353%, 218%);
+    opacity: 0.72;
+  }
+  42% {
+    transform: translate(413%, 146%);
+    opacity: 0.4;
+  }
+  52% {
+    transform: translate(470%, 92%);
+    opacity: 1;
+  }
+  61% {
+    transform: translate(530%, 66%);
+    opacity: 0.6;
+  }
+  66% {
+    transform: translate(562%, 69%);
+    opacity: 1;
+  }
+  78%,
+  100% {
+    transform: translate(633%, 102%);
+    opacity: 0;
+  }
+}
+.site-wave[data-paused="true"] .wave-caustics::before,
+.site-wave[data-paused="true"] .wave-caustics::after,
+.site-wave[data-paused="true"] .wave-glint {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-caustics,
+  .wave-glint {
+    display: none;
+  }
+}
+
+@media (max-width: 880px) {
+  .wave-art {
+    left: 66%;
+    transform: translateX(-66%);
+  }
+}
+@media (max-width: 720px) {
+  .wave-art {
+    left: 77%;
+    transform: translateX(-77%);
+  }
+}

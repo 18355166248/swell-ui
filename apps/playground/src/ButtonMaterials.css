@@ -40,15 +40,15 @@
   gap: 38px 10px;
   padding: 38px 24px;
   background:
-    radial-gradient(ellipse 43% 135% at 86% 120%, #ffa29b, transparent),
-    radial-gradient(ellipse 50% 90% at 23% 15%, #78d9ff, transparent),
-    linear-gradient(120deg, #c1e7ff 18%, #a1bfff 48%, #d7c2ff 70%, #ffe3cb);
+    radial-gradient(ellipse 43% 135% at 86% 120%, #89b9cb, transparent),
+    radial-gradient(ellipse 50% 90% at 23% 15%, #abe2f3, transparent),
+    linear-gradient(120deg, #c1e7ff 18%, #a4c9f2 48%, #ccdfed 70%, #c4dee3);
 }
 [data-theme="dark"] .material-stage {
   background:
-    radial-gradient(ellipse 43% 135% at 86% 120%, #b73359, transparent),
+    radial-gradient(ellipse 43% 135% at 86% 120%, #285775, transparent),
     radial-gradient(ellipse 50% 90% at 23% 15%, #056990, transparent),
-    linear-gradient(120deg, #102247 18%, #153b8b 48%, #422882 70%, #351747);
+    linear-gradient(120deg, #102247 18%, #163e71 48%, #203955 70%, #112034);
 }
 .material-stage::before {
   content: "";

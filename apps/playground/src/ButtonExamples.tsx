@@ -1,3 +1,4 @@
+import { SiteCopy } from "./site/Controls.js";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -16,7 +17,6 @@ import {
   AnimatedTabs,
   Button,
   ButtonGroup,
-  CopyButton,
   Input,
 } from "@swell/ui";
 
@@ -32,11 +32,6 @@ export function GlassButtonDemo() {
     useState<(typeof glassModes)[number]["value"]>("refraction");
   const refract = mode === "refraction";
   const Playback = playing ? Pause : Play;
-  useEffect(() => {
-    // 开发服务器加载 React 后才有锚点，支持直接打开按钮预览。
-    if (location.hash === "#glass-button")
-      document.getElementById("glass-button")?.scrollIntoView();
-  }, []);
   return (
     <div
       id="glass-button"
@@ -253,7 +248,7 @@ export function NoteDemo({ material }: { material?: ButtonMaterial }) {
           >
             <Pin fill={pinned ? "currentColor" : "none"} />
           </Button>
-          <CopyButton
+          <SiteCopy
             variant="clean"
             text={title}
             aria-label="复制标题"

@@ -1,4 +1,4 @@
-// 沿用 activation.ego.mjs 的运行方式，起始页为 Playground 首页。
+// 沿用 activation.ego.mjs 的运行方式，从组件库动效分类进入。
 const assert = (await import("node:assert/strict")).default;
 const motion = (value) =>
   page.cdp("Emulation.setEmulatedMedia", {
@@ -70,6 +70,7 @@ async function checkBeamTransition() {
 
 try {
   await motion("no-preference");
+  await page.goto(new URL("/#gallery/motion", await page.url()).href);
   await page.reload();
   await page.snapshot();
   await page.evaluate(() =>

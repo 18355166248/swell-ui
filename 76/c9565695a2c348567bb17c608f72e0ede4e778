@@ -1,0 +1,28 @@
+packages/ui/src/components/ContextMenu.tsx
+  s_35a26459c21766::t_1063bb82c7b244 2-3,5-23
+packages/ui/src/components/Menu.tsx
+  s_35a26459c21766::t_1063bb82c7b244 9,14-27
+packages/ui/src/components/DropdownMenu.tsx
+  s_35a26459c21766::t_1063bb82c7b244 3,6,12,25-31
+  s_35a26459c21766::t_67780813c236bf 32
+packages/ui/tests/components.test.tsx
+  s_35a26459c21766::t_40ec109b6eb81c 794-885,894
+  s_35a26459c21766::t_a5a588a47a1782 886-888,891-893
+  s_35a26459c21766::t_0b09e6d2da982c 895-897
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "76c9565695a2c348567bb17c608f72e0ede4e778",
+  "prompts": {},
+  "sessions": {
+    "s_35a26459c21766": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c19e-0d79-70c1-b140-35755ead8d38",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

@@ -88,6 +88,7 @@ const sides = {
 };
 
 type PanelProps = DialogContentProps & {
+  sharedLayoutId?: string;
   side?: keyof typeof sides;
   primitive?: Pick<typeof RadixDialog, "Portal" | "Overlay" | "Content">;
   inPortal?: boolean;
@@ -121,6 +122,7 @@ function PanelPortal({
   ref,
   onCloseAutoFocus,
   side,
+  sharedLayoutId,
   showCloseButton = false,
   container,
   className,
@@ -143,13 +145,14 @@ function PanelPortal({
     if (!onCloseAutoFocus) trigger?.current?.focus({ preventScroll: true });
   }, [present, trigger, onCloseAutoFocus]);
   const reduced = useMotionPreference();
-  const hidden = reduced
-    ? { opacity: 0 }
-    : side === "bottom"
-      ? { y: "100%" }
-      : side
-        ? { x: side === "right" ? "100%" : "-100%" }
-        : { opacity: 0, y: 10, scale: 0.96, filter: "blur(6px)" };
+  const hidden =
+    reduced || sharedLayoutId
+      ? { opacity: 0 }
+      : side === "bottom"
+        ? { y: "100%" }
+        : side
+          ? { x: side === "right" ? "100%" : "-100%" }
+          : { opacity: 0, y: 10, scale: 0.96, filter: "blur(6px)" };
   const transition = reduced
     ? { duration: 0 }
     : { ...spring, opacity: easeOut, filter: easeOut, reduceMotion: false };
@@ -167,18 +170,24 @@ function PanelPortal({
         "sw-box sw-modal swell:fixed swell:z-50 swell:overflow-auto swell:border swell:border-sw-line swell:bg-sw-surface swell:p-6 swell:text-sw-ink swell:shadow-sw-modal swell:outline-none",
         side
           ? sides[side]
-          : "swell:top-1/2 swell:left-1/2 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:rounded-sw-panel",
+          : sharedLayoutId
+            ? "swell:inset-0 swell:m-auto swell:h-fit swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:rounded-sw-panel"
+            : "swell:top-1/2 swell:left-1/2 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:rounded-sw-panel",
         surfaceClass(surface),
         className,
         !present && "swell:pointer-events-none",
       )}
     >
       <motion.div
-        initial={hidden}
+        // 共享元素使用实际居中坐标，避免百分比平移与布局投影叠加。
+        layoutId={reduced ? undefined : sharedLayoutId}
+        initial={sharedLayoutId ? false : hidden}
         animate={
-          side
-            ? { opacity: 1, x: "0%", y: "0%" }
-            : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+          sharedLayoutId
+            ? { opacity: 1 }
+            : side
+              ? { opacity: 1, x: "0%", y: "0%" }
+              : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
         }
         exit={hidden}
         transition={transition}

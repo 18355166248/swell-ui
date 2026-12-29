@@ -1,0 +1,110 @@
+#interactions {
+  scroll-margin-top: 100px;
+}
+#interactions .demo:first-child,
+#interactions .demo:nth-child(4) {
+  background: var(--sky);
+}
+@media (max-width: 840px) {
+  #interactions {
+    scroll-margin-top: 150px;
+  }
+}
+#interactions .example {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.interaction-stack {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.interaction-stack output {
+  font-size: 13px;
+  color: var(--sw-ink);
+}
+.interaction-stack strong {
+  position: relative;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.interaction-stack strong > span:last-child {
+  color: var(--blue);
+}
+.journey-cover {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: min(220px, 100%);
+  aspect-ratio: 1.7;
+  padding: 16px;
+  color: white;
+  font-size: 19px;
+  font-weight: 600;
+  border: 0;
+  background:
+    linear-gradient(transparent 40%, #032240be),
+    radial-gradient(ellipse 80% 54% at 6% 95%, #112e45 62%, transparent 63%),
+    radial-gradient(ellipse 85% 53% at 105% 100%, #19506a 65%, transparent 66%),
+    radial-gradient(ellipse 80% 38% at 25% 76%, #457b89 54%, transparent 55%),
+    linear-gradient(transparent 58%, #78c7ca 58%, #1f7398),
+    radial-gradient(circle at 67% 42%, #fffed2 8%, transparent 8.4%),
+    linear-gradient(#4784c7, #ffcf9f 56%);
+}
+.journey-detail .journey-cover {
+  width: 100%;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.journey-detail > button {
+  position: absolute;
+  top: 32px;
+  right: 32px;
+}
+.journey-detail h2 {
+  margin-bottom: 6px;
+}
+.audio-pass {
+  width: 220px;
+  max-width: 100%;
+  display: grid;
+  gap: 12px;
+}
+.audio-pass > div:not([aria-hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font:
+    600 11px ui-monospace,
+    monospace;
+  letter-spacing: 0.13em;
+}
+.audio-pass > div:nth-child(2) {
+  font-family: inherit;
+  font-size: 23px;
+  letter-spacing: 0;
+}
+.sync-beams {
+  width: min(100%, 280px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sync-beams > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: var(--sw-raised);
+}
+.sync-beams > span:nth-last-child(2) {
+  background: var(--sw-primary);
+  color: var(--sw-inverse);
+  width: 58px;
+  height: 58px;
+}

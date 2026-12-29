@@ -14,6 +14,7 @@ import "./style.css";
 import { initial, SpringLab } from "./SpringLab.js";
 import { Mark } from "./Artwork.js";
 import { Hero } from "./Hero.js";
+import { Interactions } from "./Interactions.js";
 import { categories, Gallery, type Category } from "./Gallery.js";
 
 function App() {
@@ -51,6 +52,7 @@ function App() {
         </Card>
         <main>
           <Hero />
+          {(category === "all" || category === "motion") && <Interactions />}
           <ToastProvider>
             <Gallery category={category} snippet={snippet} />
             <Toaster />

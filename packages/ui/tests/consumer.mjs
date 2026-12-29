@@ -60,6 +60,9 @@ try {
     Input, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
     DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent,
     BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, Card, ClickSpark, CopyButton, Magnetic,
+    FloatingDock, DynamicIsland, TiltCard3D, TiltCard3DItem, AnimatedBeam, TracingBeam, BackgroundBeams,
+    MorphingDialog, MorphingDialogTrigger, MorphingDialogContainer, MorphingDialogContent, MorphingDialogTitle,
+    MorphingDialogDescription, MorphingDialogClose, TextScramble, LayoutTextFlip,
     NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
   } from "@swell/ui";`;
   execFileSync(process.execPath, ["--input-type=module", "--eval", imports], {
@@ -74,6 +77,16 @@ try {
     import { createRef, type ComponentProps } from "react";
     ${imports}
     import type { ButtonMaterial, ButtonProps } from "@swell/ui";
+    import type { FloatingDockProps, FloatingDockItem, DynamicIslandProps, DynamicIslandState,
+      MorphingDialogProps, MorphingDialogTriggerProps, MorphingDialogContainerProps, MorphingDialogContentProps,
+      MorphingDialogTitleProps, MorphingDialogDescriptionProps, MorphingDialogCloseProps, TiltCard3DProps,
+      TiltCard3DItemProps, AnimatedBeamProps, TracingBeamProps, BackgroundBeamsProps, TextScrambleProps, LayoutTextFlipProps
+    } from "@swell/ui";
+    const beamRoot = createRef<HTMLDivElement>();
+    const items: FloatingDockItem[] = [{ label: "打开", icon: <svg />, onClick: () => {} }];
+    const states: DynamicIslandState<"idle" | "play">[] = [{ value: "idle", content: "待机", size: "sm" }];
+    // @ts-expect-error 不支持未知的材质
+    const invalidDock: FloatingDockProps = {items, surface: "mirror"};
     const anchorRef = createRef<HTMLAnchorElement>();
     const slotted: ButtonProps = {
       asChild: true,
@@ -234,6 +247,22 @@ try {
         <Progress value={25} shimmer />
         <Progress indeterminate />
         <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent surface="glass" disableExitAnimation side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
+        <FloatingDock items={items} surface="glass" />
+        <DynamicIsland states={states} defaultState="idle" onStateChange={state => state.toUpperCase()} />
+        <DynamicIsland expandedContent="详情" onExpandedChange={value => !value}>摘要</DynamicIsland>
+        <MorphingDialog>
+          <MorphingDialogTrigger ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>详情</MorphingDialogTrigger>
+          <MorphingDialogContainer container={document.body}>
+            <MorphingDialogContent surface="frosted" ref={beamRoot} onCloseAutoFocus={event => event.preventDefault()}>
+              <MorphingDialogTitle>标题</MorphingDialogTitle>
+              <MorphingDialogDescription>描述</MorphingDialogDescription>
+              <MorphingDialogClose>关闭</MorphingDialogClose>
+            </MorphingDialogContent>
+          </MorphingDialogContainer>
+        </MorphingDialog>
+        <TiltCard3D surface="glass"><TiltCard3DItem translateZ={42}>分层</TiltCard3DItem></TiltCard3D>
+        <TracingBeam><BackgroundBeams /><AnimatedBeam containerRef={beamRoot} fromRef={anchorRef} toRef={createRef<HTMLSpanElement>()} direction="both" /></TracingBeam>
+        <TextScramble replayKey={2}>Swell</TextScramble><LayoutTextFlip words={["A","B"] as const} />
         <BlurText by="word">Swell UI</BlurText>
         <ShinyText duration={3}>高光</ShinyText>
         <RippleButton {...press} loading={false} success variant="secondary" ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>波纹</RippleButton>

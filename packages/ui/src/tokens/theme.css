@@ -1,6 +1,7 @@
 @layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* 仅生成 swell: 工具类，避免把属性名、变量名等误编译为宿主全局规则。 */
+@import "tailwindcss/theme.css" layer(theme) prefix(swell);
+@import "tailwindcss/utilities.css" layer(components) source(none) prefix(swell);
 @source "../components";
 
 @theme inline {

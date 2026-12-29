@@ -1,8 +1,8 @@
-export * from "./components/Button";
-export * from "./components/Card";
-export * from "./components/CopyButton";
-export * from "./components/Dialog";
-export * from "./components/Switch";
-export * from "./motion/presets";
-export * from "./motion/SwellMotionProvider";
-export { cn } from "./utils/cn";
+export * from "./components/Button.js";
+export * from "./components/Card.js";
+export * from "./components/CopyButton.js";
+export * from "./components/Dialog.js";
+export * from "./components/Switch.js";
+export * from "./motion/presets.js";
+export * from "./motion/SwellMotionProvider.js";
+export { cn } from "./utils/cn.js";

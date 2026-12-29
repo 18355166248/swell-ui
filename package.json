@@ -10,6 +10,7 @@
     "typecheck": "pnpm --filter @swell/ui typecheck && pnpm --filter @swell/playground typecheck",
     "build": "pnpm --filter @swell/ui build && pnpm --filter @swell/playground build",
     "test": "pnpm --filter @swell/ui test",
+    "test:consumer": "pnpm --filter @swell/ui test:consumer",
     "format:check": "prettier --check ."
   },
   "devDependencies": {

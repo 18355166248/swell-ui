@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+
+const host = mkdtempSync(join(tmpdir(), "swell-ui-consumer-"));
+const modules = join(host, "node_modules");
+const ui = join(modules, "@swell/ui");
+
+try {
+  execFileSync("pnpm", ["pack", "--pack-destination", host]);
+  const archive = readdirSync(host).find((name) => name.endsWith(".tgz"));
+  assert.ok(archive, "pnpm pack 未生成压缩包");
+  mkdirSync(ui, { recursive: true });
+  execFileSync("tar", [
+    "-xzf",
+    join(host, archive),
+    "--strip-components=1",
+    "-C",
+    ui,
+  ]);
+
+  // 仅复用锁文件对应的依赖。@swell/ui 必须来自压缩包，不能回退到工作区源码。
+  const pkg = JSON.parse(readFileSync(join(ui, "package.json"), "utf8"));
+  for (const dependency of [
+    ...Object.keys(pkg.dependencies),
+    ...Object.keys(pkg.peerDependencies),
+    "@types/react",
+    "@types/react-dom",
+  ]) {
+    const link = join(modules, dependency);
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(resolve("node_modules", dependency), link, "junction");
+  }
+
+  writeFileSync(
+    join(host, "package.json"),
+    JSON.stringify({ private: true, type: "module" }),
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      'import { Button, Switch, SwellMotionProvider } from "@swell/ui";',
+    ],
+    { cwd: host, stdio: "inherit" },
+  );
+  console.log("Node ESM 导入通过");
+  writeFileSync(
+    join(host, "app.tsx"),
+    `
+    import "@swell/ui/styles.css";
+    import { createRef } from "react";
+    import { Button, Card, CopyButton, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+
+    export const app = (
+      <SwellMotionProvider>
+        <Card variant="interactive" transition={spring}>
+          <Button {...press} variant="primary" ref={createRef<HTMLButtonElement>()}
+            onClick={event => event.currentTarget.focus()}>保存</Button>
+          <Switch aria-label="启用同步" defaultChecked />
+          <CopyButton text="示例" />
+        </Card>
+      </SwellMotionProvider>
+    );
+  `,
+  );
+  for (const [moduleResolution, module] of [
+    ["NodeNext", "NodeNext"],
+    ["Bundler", "ESNext"],
+  ]) {
+    const project = join(host, "tsconfig.json");
+    writeFileSync(
+      project,
+      JSON.stringify({
+        compilerOptions: {
+          moduleResolution,
+          module,
+          target: "ES2022",
+          jsx: "react-jsx",
+          strict: true,
+          skipLibCheck: false,
+          noUncheckedSideEffectImports: true,
+          types: ["react", "react-dom"],
+        },
+        files: ["app.tsx"],
+      }),
+    );
+    execFileSync("pnpm", ["exec", "tsc", "--noEmit", "--project", project], {
+      stdio: "inherit",
+    });
+    console.log(moduleResolution + " 严格消费检查通过");
+  }
+
+  const css = readFileSync(
+    join(ui, pkg.exports["./styles.css"].default),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    css,
+    /\.(?:container|visible|outline|transition|fixed|relative|block|flex)(?![\w-])/,
+    "包内含未隔离的全局工具类",
+  );
+  assert.ok(css.includes(".swell\\:inline-flex"), "包内缺少带前缀的组件样式");
+  console.log("独立 CSS 检查通过");
+} finally {
+  rmSync(host, { recursive: true, force: true });
+}

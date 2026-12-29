@@ -1,5 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Button,
   Card,
@@ -95,10 +101,20 @@ describe("Switch", () => {
 });
 
 describe("CopyButton", () => {
-  function clipboard(writeText: (text: string) => Promise<void>) {
+  let original: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  function clipboard(writeText?: (text: string) => Promise<void>) {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: { writeText },
+      value: writeText ? { writeText } : undefined,
     });
   }
   it("写入剪贴板后再回调，并按指定时间复位", async () => {
@@ -127,6 +143,34 @@ describe("CopyButton", () => {
     ).toBeEnabled();
     expect(fail).toHaveBeenCalledWith(error);
     expect(copied).not.toHaveBeenCalled();
+  });
+
+  it("剪贴板缺失时从最后一次同步失败重新计时，卸载时清理定时器", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    clipboard();
+    const fail = vi.fn();
+    const { unmount } = render(
+      <CopyButton text="test" resetDelayMs={800} onCopyError={fail} />,
+    );
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.click(button);
+    expect(fail).toHaveBeenCalledTimes(2);
+    act(() => {
+      vi.advanceTimersByTime(799);
+    });
+    expect(button).toHaveAccessibleName(/复制失败/);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(button).toHaveAccessibleName("复制");
+    fireEvent.click(button);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -167,6 +211,6 @@ it("Card 合并传入的布局样式，保留变体", () => {
       预览
     </Card>,
   );
-  expect(screen.getByText("预览")).toHaveClass("p-3", "shadow-sw-raised");
-  expect(screen.getByText("预览")).not.toHaveClass("p-5");
+  expect(screen.getByText("预览")).toHaveClass("p-3", "swell:shadow-sw-raised");
+  expect(screen.getByText("预览")).not.toHaveClass("swell:p-5");
 });

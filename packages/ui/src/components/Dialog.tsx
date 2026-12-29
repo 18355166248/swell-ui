@@ -6,8 +6,8 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { easeOut, spring } from "../motion/presets";
-import { cn } from "../utils/cn";
+import { easeOut, spring } from "../motion/presets.js";
+import { cn } from "../utils/cn.js";
 
 const OpenContext = createContext(false);
 
@@ -59,7 +59,7 @@ export function DialogContent({
         <RadixDialog.Portal key="dialog" forceMount container={container}>
           <RadixDialog.Overlay asChild>
             <motion.div
-              className="fixed inset-0 z-50 bg-sw-scrim backdrop-blur-[3px]"
+              className="swell:fixed swell:inset-0 swell:z-50 swell:bg-sw-scrim swell:backdrop-blur-[3px]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -70,7 +70,7 @@ export function DialogContent({
             asChild
             {...props}
             className={cn(
-              "sw-box fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(28rem,calc(100%-2rem))] -translate-1/2 overflow-auto rounded-sw-panel border border-sw-line bg-sw-surface p-6 text-sw-ink shadow-sw-modal outline-none",
+              "sw-box swell:fixed swell:top-1/2 swell:left-1/2 swell:z-50 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:overflow-auto swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-6 swell:text-sw-ink swell:shadow-sw-modal swell:outline-none",
               className,
             )}
           >
@@ -95,7 +95,12 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("flex flex-col gap-2", className)} />;
+  return (
+    <div
+      {...props}
+      className={cn("swell:flex swell:flex-col swell:gap-2", className)}
+    />
+  );
 }
 export function DialogTitle({
   className,
@@ -104,7 +109,7 @@ export function DialogTitle({
   return (
     <RadixDialog.Title
       {...props}
-      className={cn("sw-box text-lg font-semibold", className)}
+      className={cn("sw-box swell:text-lg swell:font-semibold", className)}
     />
   );
 }
@@ -115,7 +120,10 @@ export function DialogDescription({
   return (
     <RadixDialog.Description
       {...props}
-      className={cn("sw-box text-sm leading-relaxed text-sw-muted", className)}
+      className={cn(
+        "sw-box swell:text-sm swell:leading-relaxed swell:text-sw-muted",
+        className,
+      )}
     />
   );
 }
@@ -123,7 +131,10 @@ export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}
-      className={cn("mt-6 flex flex-wrap justify-end gap-2", className)}
+      className={cn(
+        "swell:mt-6 swell:flex swell:flex-wrap swell:justify-end swell:gap-2",
+        className,
+      )}
     />
   );
 }

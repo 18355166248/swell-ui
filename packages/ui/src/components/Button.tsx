@@ -1,32 +1,37 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle } from "lucide-react";
-import { AnimatePresence, motion, type HTMLMotionProps } from "motion/react";
-import { press, spring, easeOut } from "../motion/presets";
-import { cn } from "../utils/cn";
+import { AnimatePresence, motion } from "motion/react";
+import { press, spring, easeOut } from "../motion/presets.js";
+import type { SwellElementProps } from "../motion/props.js";
+import { cn } from "../utils/cn.js";
 
 const buttonStyles = cva(
-  "sw-control relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-sw-control font-medium select-none transition-colors disabled:opacity-55 [&_svg]:shrink-0 [&_svg]:size-[1.15em]",
+  "sw-control swell:relative swell:inline-flex swell:shrink-0 swell:items-center swell:justify-center swell:whitespace-nowrap swell:rounded-sw-control swell:font-medium swell:select-none swell:transition-colors swell:disabled:opacity-55 swell:[&_svg]:shrink-0 swell:[&_svg]:size-[1.15em]",
   {
     variants: {
       variant: {
-        primary: "bg-sw-primary text-sw-inverse enabled:hover:bg-sw-primary/85",
-        secondary: "bg-sw-soft text-sw-ink enabled:hover:bg-sw-line",
-        outline: "border border-sw-line text-sw-ink enabled:hover:bg-sw-soft",
-        ghost: "text-sw-ink enabled:hover:bg-sw-soft",
-        danger: "bg-sw-danger text-white enabled:hover:bg-sw-danger/90",
+        primary:
+          "swell:bg-sw-primary swell:text-sw-inverse swell:enabled:hover:bg-sw-primary/85",
+        secondary:
+          "swell:bg-sw-soft swell:text-sw-ink swell:enabled:hover:bg-sw-line",
+        outline:
+          "swell:border swell:border-sw-line swell:text-sw-ink swell:enabled:hover:bg-sw-soft",
+        ghost: "swell:text-sw-ink swell:enabled:hover:bg-sw-soft",
+        danger:
+          "swell:bg-sw-danger swell:text-white swell:enabled:hover:bg-sw-danger/90",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4 text-sm",
-        lg: "h-12 px-5 text-base",
-        icon: "size-10 text-base",
+        sm: "swell:h-8 swell:px-3 swell:text-xs",
+        md: "swell:h-10 swell:px-4 swell:text-sm",
+        lg: "swell:h-12 swell:px-5 swell:text-base",
+        icon: "swell:size-10 swell:text-base",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
 
-export type ButtonProps = HTMLMotionProps<"button"> &
+export type ButtonProps = SwellElementProps<"button"> &
   VariantProps<typeof buttonStyles> & {
     loading?: boolean;
     success?: boolean;
@@ -57,7 +62,7 @@ export function Button({
     >
       {/* 保留原内容参与布局和可访问名称计算，状态图标不改变按钮宽度。 */}
       <motion.span
-        className="inline-flex items-center justify-center gap-2"
+        className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
         initial={false}
         animate={{ opacity: state === "idle" ? 1 : 0 }}
         transition={easeOut}
@@ -69,14 +74,14 @@ export function Button({
           <motion.span
             key={state}
             aria-hidden="true"
-            className="absolute inset-0 inline-flex items-center justify-center"
+            className="swell:absolute swell:inset-0 swell:inline-flex swell:items-center swell:justify-center"
             initial={{ opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.7 }}
             transition={spring}
           >
             {loading ? (
-              <LoaderCircle className="motion-safe:animate-sw-spin" />
+              <LoaderCircle className="swell:motion-safe:animate-sw-spin" />
             ) : (
               <Check />
             )}
@@ -84,7 +89,7 @@ export function Button({
         )}
       </AnimatePresence>
       {state !== "idle" && (
-        <span className="sr-only" role="status">
+        <span className="swell:sr-only" role="status">
           {loading ? "处理中" : "已完成"}
         </span>
       )}

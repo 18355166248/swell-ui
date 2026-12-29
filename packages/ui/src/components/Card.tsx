@@ -1,25 +1,26 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion, type HTMLMotionProps } from "motion/react";
-import { spring } from "../motion/presets";
-import { cn } from "../utils/cn";
+import { motion } from "motion/react";
+import { spring } from "../motion/presets.js";
+import type { SwellElementProps } from "../motion/props.js";
+import { cn } from "../utils/cn.js";
 
 const cardStyles = cva(
-  "sw-box rounded-sw-panel border border-sw-line p-5 text-sw-ink",
+  "sw-box swell:rounded-sw-panel swell:border swell:border-sw-line swell:p-5 swell:text-sw-ink",
   {
     variants: {
       variant: {
         default: "bg-sw-surface",
-        elevated: "bg-sw-surface shadow-sw-raised",
-        glass: "bg-sw-surface/65 backdrop-blur-lg",
+        elevated: "swell:bg-sw-surface swell:shadow-sw-raised",
+        glass: "swell:bg-sw-surface/65 swell:backdrop-blur-lg",
         interactive:
-          "bg-sw-surface transition-shadow hover:shadow-sw-raised focus-within:shadow-sw-raised",
+          "swell:bg-sw-surface swell:transition-shadow swell:hover:shadow-sw-raised swell:focus-within:shadow-sw-raised",
       },
     },
     defaultVariants: { variant: "default" },
   },
 );
 
-export type CardProps = HTMLMotionProps<"div"> &
+export type CardProps = SwellElementProps<"div"> &
   VariantProps<typeof cardStyles>;
 
 export function Card({ variant, className, ...props }: CardProps) {

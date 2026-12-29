@@ -36,6 +36,8 @@ export function App() {
 - `CopyButton` 依赖宿主的 `navigator.clipboard.writeText`。WebView 或扩展环境需确认权限和安全上下文，拒绝访问时可用 `onCopyError` 提供手动复制入口。
 - `Card` 是布局容器，`interactive` 提供悬停反馈。实际操作请使用语义化按钮或链接。
 - `SwellMotionProvider` 跟随系统减少动态效果设置。可单独导入 `press`、`spring`、`easeOut` 与 `cn`。
+- `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。动效属性包括 `initial`、`animate`、`exit`、`whileHover`、`whileTap` 和 `transition`，支持位移、缩放、旋转和透明度。完整的 Motion 手势与拖拽行为可由宿主在外层实现。
+- 内部 Tailwind 工具类使用 `swell:` 前缀。宿主通过 `className` 传入自己的工具类即可覆盖默认布局。
 
 ## 验证
 
@@ -44,6 +46,9 @@ pnpm typecheck
 pnpm build
 pnpm test
 pnpm format:check
+pnpm test:consumer
 ```
 
 开发预览直接使用组件源码。生产构建先生成 `packages/ui/dist`，再通过包的公开入口构建 `apps/playground/dist`。Vitest 限制为单 worker。
+
+`pnpm test:consumer` 需在构建后运行。它把 `pnpm pack` 的压缩包解到独立临时目录，链接本仓锁定的依赖，分别用 NodeNext 和 Bundler 完整检查类型及 CSS 副作用导入，并检查 CSS 是否包含未隔离的通用选择器。结束时自动清理临时目录。

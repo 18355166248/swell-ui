@@ -1,6 +1,6 @@
 import { Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button, type ButtonProps } from "./Button";
+import { Button, type ButtonProps } from "./Button.js";
 
 export type CopyButtonProps = Omit<
   ButtonProps,
@@ -24,15 +24,18 @@ export function CopyButton({
     "idle",
   );
   const pending = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (status !== "copied" && status !== "error") return;
     const timer = setTimeout(() => setStatus("idle"), resetDelayMs);
     return () => clearTimeout(timer);
-  }, [status, resetDelayMs]);
+  }, [status, resetDelayMs, attempt]);
 
   async function copy() {
     if (pending.current) return;
     pending.current = true;
+    // 同步失败时 React 会合并 pending 和 error，仍需按新一次点击重置倒计时。
+    setAttempt((value) => value + 1);
     setStatus("pending");
     try {
       await navigator.clipboard.writeText(text);

@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "styles.css.d.ts"
   ],
   "sideEffects": [
     "**/*.css"
@@ -14,11 +15,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": {
+      "types": "./styles.css.d.ts",
+      "default": "./dist/styles.css"
+    }
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "vite build && tsc -p tsconfig.build.json",
+    "test:consumer": "node tests/consumer.mjs",
     "test": "vitest run --no-file-parallelism --maxWorkers=1"
   },
   "peerDependencies": {

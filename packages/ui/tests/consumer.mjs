@@ -51,7 +51,7 @@ try {
     [
       "--input-type=module",
       "--eval",
-      'import { AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
+      'import { AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
     ],
     { cwd: host, stdio: "inherit" },
   );
@@ -61,7 +61,7 @@ try {
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
-    import { AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+    import { AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
 
     export const app = (
       <SwellMotionProvider>
@@ -72,6 +72,7 @@ try {
         <Card variant="interactive" transition={spring}>
           <Button {...press} variant="primary" ref={createRef<HTMLButtonElement>()}
             onClick={event => event.currentTarget.focus()}>保存</Button>
+          <ShimmerButton ref={createRef<HTMLButtonElement>()} size="sm" onClick={event => event.currentTarget.focus()}>流光</ShimmerButton>
           <Switch aria-label="启用同步" defaultChecked />
           <CopyButton text="示例" />
         </Card>

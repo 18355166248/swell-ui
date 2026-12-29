@@ -12,6 +12,7 @@ import {
   ClickSpark,
   Magnetic,
   NumberCounter,
+  ShimmerButton,
   SpotlightCard,
   Button,
   Card,
@@ -26,6 +27,23 @@ import {
 } from "../src/index.js";
 
 describe("Button", () => {
+  it("公开的 ShimmerButton 默认启用流光并透传按钮属性", () => {
+    const click = vi.fn();
+    const { rerender } = render(
+      <ShimmerButton size="sm" onClick={click}>
+        提交
+      </ShimmerButton>,
+    );
+    const button = screen.getByRole("button", { name: "提交" });
+    expect(button).toHaveClass("sw-shimmer", "swell:h-8");
+    expect(button).toHaveAttribute("data-variant", "shimmer");
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledOnce();
+    rerender(<ShimmerButton loading>提交</ShimmerButton>);
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
   it("保留原生按钮语义并响应点击", () => {
     const click = vi.fn();
     render(<Button onClick={click}>保存</Button>);
@@ -357,4 +375,88 @@ it("磁吸只跟随鼠标，指针离开后恢复原位并解除监听", async (
   bounds.mockClear();
   move("mouse");
   expect(bounds).not.toHaveBeenCalled();
+});
+
+it.each(["fa-IR", "zh-CN-u-nu-hanidec"])(
+  "%s 的非拉丁数字保留本地文本、前后缀与宿主样式，指定 latn 后恢复滚动",
+  (locales) => {
+    const format = { minimumFractionDigits: 2 };
+    const { container, rerender } = render(
+      <NumberCounter
+        value={1234.5}
+        locales={locales}
+        format={format}
+        className="amount"
+        aria-label="金额"
+        prefix="["
+        suffix="]"
+      />,
+    );
+    const counter = screen.getByLabelText("金额");
+    expect(counter).toHaveClass("swell:tabular-nums", "amount");
+    expect(counter.textContent).toBe(
+      `[${new Intl.NumberFormat(locales, format).format(1234.5)}]`,
+    );
+    expect(container.querySelector("number-flow-react")).toBeNull();
+    rerender(
+      <NumberCounter
+        value={1234.5}
+        locales={locales}
+        format={{ ...format, numberingSystem: "latn" }}
+      />,
+    );
+    expect(container.querySelector("number-flow-react")).toBeInTheDocument();
+  },
+);
+
+it("不重挂组件即可停止磁吸和火花，关闭减弱动效后恢复", async () => {
+  const preference = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", () => preference);
+  try {
+    const { container } = render(
+      <Magnetic>
+        <ClickSpark>
+          <button>试用</button>
+        </ClickSpark>
+      </Magnetic>,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    const content = root.firstElementChild as HTMLElement;
+    const button = screen.getByRole("button");
+    const bounds = vi
+      .spyOn(root, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 100, 50));
+    const move = () =>
+      fireEvent(
+        window,
+        Object.assign(
+          new MouseEvent("pointermove", { clientX: 90, clientY: 30 }),
+          { pointerType: "mouse" },
+        ),
+      );
+    move();
+    await waitFor(() =>
+      expect(content.style.transform).toContain("translateX"),
+    );
+    preference.matches = true;
+    act(() => {
+      preference.dispatchEvent(new Event("change"));
+    });
+    await waitFor(() => expect(content.style.transform).toBe("none"));
+    bounds.mockClear();
+    move();
+    fireEvent.click(button);
+    expect(bounds).not.toHaveBeenCalled();
+    expect(container.querySelector(".sw-sparks")).toBeNull();
+    preference.matches = false;
+    act(() => {
+      preference.dispatchEvent(new Event("change"));
+    });
+    move();
+    fireEvent.click(button);
+    expect(bounds).toHaveBeenCalled();
+    expect(container.querySelector(".sw-sparks")).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

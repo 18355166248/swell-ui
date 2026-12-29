@@ -116,3 +116,9 @@ export function Button({
     </motion.button>
   );
 }
+
+export type ShimmerButtonProps = Omit<ButtonProps, "variant">;
+
+export function ShimmerButton(props: ShimmerButtonProps) {
+  return <Button {...props} variant="shimmer" />;
+}

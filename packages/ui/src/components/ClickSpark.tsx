@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useState, type PropsWithChildren } from "react";
 import { cn } from "../utils/cn.js";
 
@@ -14,13 +14,16 @@ export function ClickSpark({
   color = "var(--sw-accent)",
   radius = 38,
 }: ClickSparkProps) {
-  const reduced = useReducedMotion();
   const [burst, setBurst] = useState<{ x: number; y: number; id: number }>();
   return (
     <span
       className={cn("swell:relative swell:inline-flex", className)}
       onClick={(event) => {
-        if (reduced || event.defaultPrevented) return;
+        if (
+          event.defaultPrevented ||
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        )
+          return;
         const box = event.currentTarget.getBoundingClientRect();
         // 键盘触发的 click 没有指针坐标，从控件中心播放。
         setBurst({

@@ -7,7 +7,14 @@ import {
   Shuffle,
   Sparkles,
 } from "lucide-react";
-import { Button, Card, ClickSpark, Magnetic, NumberCounter } from "@swell/ui";
+import {
+  Button,
+  Card,
+  ClickSpark,
+  Magnetic,
+  NumberCounter,
+  ShimmerButton,
+} from "@swell/ui";
 import { useReducedMotion } from "motion/react";
 import { Waves } from "./Artwork.js";
 
@@ -39,10 +46,10 @@ export function Hero() {
         </h1>
         <p>从一次按压到一束流光，亲手试试每个细节。</p>
         <div className="hero-actions">
-          <Button variant="shimmer" onClick={() => change(100)}>
+          <ShimmerButton onClick={() => change(100)}>
             <Sparkles />
             流光按钮
-          </Button>
+          </ShimmerButton>
           <Magnetic>
             <ClickSpark color="#3478ff" radius={52}>
               <Button variant="outline" onClick={() => change(1)}>

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion, useSpring } from "motion/react";
+import { motion, useSpring } from "motion/react";
 import { useEffect, useRef, type PropsWithChildren } from "react";
 import { spring } from "../motion/presets.js";
 import { cn } from "../utils/cn.js";
@@ -15,19 +15,25 @@ export function Magnetic({
   strength = 0.18,
   range = 24,
 }: MagneticProps) {
-  const reduced = useReducedMotion();
   const x = useSpring(0, spring);
   const y = useSpring(0, spring);
   const root = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (reduced) return;
+    // 当前 Motion 的 hook 只读取挂载时的偏好。切换系统设置时立即停止尚未结束的弹簧。
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    function onPreferenceChange() {
+      if (!preference?.matches) return;
+      x.jump(0);
+      y.jump(0);
+    }
     function reset() {
       x.set(0);
       y.set(0);
     }
     // 固定外层作为测量原点，感应范围延伸到相邻留白，避免透明元素阻挡其他按钮。
     function move(event: PointerEvent) {
-      if (event.pointerType !== "mouse" || !root.current) return;
+      if (preference?.matches || event.pointerType !== "mouse" || !root.current)
+        return;
       const box = root.current.getBoundingClientRect();
       const dx = event.clientX - box.left - box.width / 2;
       const dy = event.clientY - box.top - box.height / 2;
@@ -42,17 +48,19 @@ export function Magnetic({
       x.set(dx * factor);
       y.set(dy * factor);
     }
+    preference?.addEventListener("change", onPreferenceChange);
     window.addEventListener("pointermove", move);
     window.addEventListener("blur", reset);
     window.addEventListener("scroll", reset, true);
     document.addEventListener("pointerleave", reset);
     return () => {
+      preference?.removeEventListener("change", onPreferenceChange);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("blur", reset);
       window.removeEventListener("scroll", reset, true);
       document.removeEventListener("pointerleave", reset);
     };
-  }, [x, y, reduced, range, strength]);
+  }, [x, y, range, strength]);
   return (
     <span
       ref={root}

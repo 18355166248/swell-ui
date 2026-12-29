@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { Button } from "./Button.js";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import {
   AnimatePresence,
@@ -27,6 +29,7 @@ export type DialogContentProps = Omit<
   ComponentProps<typeof RadixDialog.Content>,
   "asChild" | "forceMount"
 > & {
+  showCloseButton?: boolean;
   container?: RadixDialog.DialogPortalProps["container"];
 };
 
@@ -53,6 +56,7 @@ function PanelPortal({
   ref,
   onCloseAutoFocus,
   side,
+  showCloseButton = false,
   container,
   className,
   children,
@@ -137,6 +141,18 @@ function PanelPortal({
           transition={{ ...spring, opacity: easeOut, filter: easeOut }}
         >
           {children}
+          {showCloseButton && (
+            <RadixDialog.Close asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="关闭对话框"
+                className="swell:absolute swell:top-2 swell:right-2"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </RadixDialog.Close>
+          )}
         </motion.div>
       </RadixDialog.Content>
     </RadixDialog.Portal>

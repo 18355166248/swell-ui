@@ -3,6 +3,8 @@
 @import "tailwindcss/theme.css" layer(theme) prefix(swell);
 @import "tailwindcss/utilities.css" layer(components) source(none) prefix(swell);
 @source "../components";
+/* 预编译浮层覆盖值，未启用 Tailwind 的宿主也可直接使用。 */
+@source inline("swell:z-[70]");
 
 @theme inline {
   --animate-sw-spin: sw-spin 0.95s cubic-bezier(0.45, 0.1, 0.55, 0.9) infinite;
@@ -100,7 +102,7 @@
 }
 
 @layer components {
-  .sw-button:not([data-variant="ghost"]) {
+  .sw-button:not([data-variant="ghost"], [data-variant="link"]) {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 18%),
       inset 0 -1px 1px #0001,
@@ -108,7 +110,7 @@
       0 4px 8px #0b16220d;
     transition-property: background-color, color, box-shadow;
   }
-  .sw-button:not([data-variant="ghost"]):enabled:active {
+  .sw-button:not([data-variant="ghost"], [data-variant="link"]):enabled:active {
     box-shadow:
       inset 0 2px 4px #0002,
       0 1px 1px #0001;
@@ -161,7 +163,10 @@
       inset 0 0 0 1px #ffffff40,
       inset 0 2px 0 #ffffff1a;
   }
-  .sw-copy[data-status="success"]:not([data-variant="danger"]) {
+  .sw-copy[data-status="success"]:not(
+      [data-variant="danger"],
+      [data-variant="destructive"]
+    ) {
     color: #079b72;
   }
   .sw-copy[data-status="success"]::after {

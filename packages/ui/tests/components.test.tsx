@@ -8,6 +8,38 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  Checkbox,
+  Label,
+  DialogFooter,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectGroup,
+  SelectLabel,
+  SelectSeparator,
+  SelectItem,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuGroup,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuLabel,
+  ContextMenuGroup,
+  ContextMenuSeparator,
+  ContextMenuItem,
+  ContextMenuPortal,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
   AnimatedTabs,
   SwellMotionProvider,
   Input,
@@ -50,6 +82,76 @@ import {
 } from "../src/index.js";
 
 describe("Button", () => {
+  it.each([
+    ["xs", "swell:h-6"],
+    ["icon-xs", "swell:size-6"],
+    ["icon-sm", "swell:size-8"],
+    ["icon-lg", "swell:size-12"],
+  ] as const)("渲染 %s 尺寸并保留两组变体别名", (size, expected) => {
+    const { rerender } = render(
+      <Button size={size} variant="default">
+        保存
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    expect(button).toHaveClass(expected);
+    const classes = button.className;
+    rerender(
+      <Button size={size} variant="primary">
+        保存
+      </Button>,
+    );
+    expect(button.className).toEqual(classes);
+    rerender(
+      <Button size={size} variant="destructive">
+        删除
+      </Button>,
+    );
+    const destructive = button.className;
+    expect(button).toHaveClass("swell:bg-sw-danger");
+    rerender(
+      <Button size={size} variant="danger">
+        删除
+      </Button>,
+    );
+    expect(button.className).toEqual(destructive);
+  });
+
+  it("asChild 合并链接的 ref、事件和样式，加载时禁止激活", () => {
+    const outer = createRef<HTMLAnchorElement>();
+    const inner = createRef<HTMLAnchorElement>();
+    const onClick = vi.fn();
+    const childClick = vi.fn();
+    const example = (loading = false) => (
+      <Button
+        asChild
+        ref={outer}
+        variant="link"
+        loading={loading}
+        onClick={onClick}
+      >
+        <a ref={inner} href="#notes" className="note-link" onClick={childClick}>
+          笔记
+        </a>
+      </Button>
+    );
+    const { rerender } = render(example());
+    const link = screen.getByRole("link", { name: "笔记" });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(outer.current).toBe(link);
+    expect(inner.current).toBe(link);
+    expect(link).not.toHaveAttribute("type");
+    expect(link).toHaveClass("note-link", "swell:text-sw-accent");
+    fireEvent.click(link);
+    expect(childClick).toHaveBeenCalledOnce();
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(example(true));
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(fireEvent.click(link)).toBe(false);
+    expect(childClick).toHaveBeenCalledOnce();
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it("公开的 ShimmerButton 默认启用流光并透传按钮属性", () => {
     const click = vi.fn();
     const { rerender } = render(
@@ -102,6 +204,65 @@ describe("Button", () => {
     expect(button).toHaveAttribute("data-status", "success");
     expect(screen.getByRole("status")).toHaveTextContent("已完成");
     expect(button.querySelector(".lucide-check")).toBeInTheDocument();
+  });
+});
+
+describe("Checkbox 与 Label", () => {
+  it("半选项由标签切换到勾选，再次点击取消，两个 ref 都指向原生控件", async () => {
+    const ref = createRef<HTMLButtonElement>();
+    const label = createRef<HTMLLabelElement>();
+    const change = vi.fn();
+    render(
+      <>
+        <Checkbox
+          ref={ref}
+          id="files"
+          defaultChecked="indeterminate"
+          onCheckedChange={change}
+        />
+        <Label ref={label} htmlFor="files">
+          同步附件
+        </Label>
+      </>,
+    );
+    const box = screen.getByRole("checkbox", { name: "同步附件" });
+    expect(ref.current).toBe(box);
+    expect(label.current).toBe(screen.getByText("同步附件"));
+    expect(box).toBePartiallyChecked();
+    expect(box.querySelector(".lucide-minus")).toBeInTheDocument();
+    fireEvent.click(label.current!);
+    expect(change).toHaveBeenLastCalledWith(true);
+    expect(box).toBeChecked();
+    expect(box.querySelector(".lucide-check")).toBeInTheDocument();
+    await waitFor(() => expect(box.querySelector(".lucide-minus")).toBeNull());
+    fireEvent.click(box);
+    expect(change).toHaveBeenLastCalledWith(false);
+    expect(box).not.toBeChecked();
+    await waitFor(() => expect(box.querySelector("svg")).toBeNull());
+  });
+
+  it("受控半选等待宿主更新，禁用后关联标签不能修改", () => {
+    const change = vi.fn();
+    const example = (disabled: boolean) => (
+      <Label>
+        <Checkbox
+          disabled={disabled}
+          checked={disabled ? true : "indeterminate"}
+          onCheckedChange={change}
+        />
+        选择笔记
+      </Label>
+    );
+    const { rerender } = render(example(false));
+    const box = screen.getByRole("checkbox");
+    fireEvent.click(box);
+    expect(change).toHaveBeenCalledWith(true);
+    expect(box).toBePartiallyChecked();
+    rerender(example(true));
+    expect(box).toBeDisabled();
+    expect(box).toBeChecked();
+    fireEvent.click(screen.getByText("选择笔记"));
+    expect(change).toHaveBeenCalledOnce();
   });
 });
 
@@ -222,6 +383,30 @@ describe("CopyButton", () => {
 });
 
 describe("Dialog", () => {
+  it.each(["关闭对话框", "关闭"])(
+    "只在启用时添加「%s」，点击后立即隔离",
+    async (name) => {
+      const example = (enabled = false) => (
+        <Dialog defaultOpen>
+          <DialogContent showCloseButton={enabled && name === "关闭对话框"}>
+            <DialogTitle>编辑</DialogTitle>
+            <DialogDescription>修改内容</DialogDescription>
+            <DialogFooter showCloseButton={enabled && name === "关闭"}>
+              操作
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      );
+      const { rerender } = render(example());
+      const dialog = await screen.findByRole("dialog");
+      expect(screen.queryByRole("button")).toBeNull();
+      rerender(example(true));
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(dialog).toHaveAttribute("inert");
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    },
+  );
+
   it.each(["关闭按钮", "Escape"])(
     "打开后通过%s关闭并恢复焦点",
     async (method) => {
@@ -555,6 +740,213 @@ describe("Radix 浮层", () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
+  it("组合式 Select 支持分组、自定义内容与 ref，Esc 后立即拦截旧选项并可重开提交", async () => {
+    const change = vi.fn();
+    const ref = createRef<HTMLButtonElement>();
+    const panel = createRef<HTMLDivElement>();
+    render(
+      <Select onValueChange={change}>
+        <SelectTrigger ref={ref} aria-label="字号">
+          <SelectValue placeholder="选择字号" />
+        </SelectTrigger>
+        <SelectContent ref={panel} className="swell:z-[70]">
+          <SelectGroup>
+            <SelectLabel>常用字号</SelectLabel>
+            <SelectItem value="12" disabled>
+              小号
+            </SelectItem>
+            <SelectSeparator data-testid="font-divider" />
+            <SelectItem value="16">
+              <span>正文</span>
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "字号" });
+    expect(trigger).toHaveTextContent("选择字号");
+    expect(ref.current).toBe(trigger);
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const option = await screen.findByRole("option", { name: "正文" });
+    const list = screen.getByRole("listbox");
+    expect(panel.current).toBe(list);
+    expect(list).toHaveClass("swell:z-[70]");
+    expect(screen.getByRole("group")).toHaveAccessibleName("常用字号");
+    expect(screen.getByTestId("font-divider")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await waitFor(() => expect(option).toHaveFocus());
+    fireEvent.keyDown(option, { key: "Escape" });
+    expect(list).toHaveAttribute("inert");
+    expect(trigger).toHaveFocus();
+    fireEvent.keyDown(option, { key: "Enter" });
+    fireEvent.click(option);
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(list).not.toHaveAttribute("inert");
+    await waitFor(() => expect(option).toHaveFocus());
+    fireEvent.keyDown(option, { key: "Enter" });
+    expect(change).toHaveBeenCalledExactlyOnceWith("16");
+    await waitFor(() => expect(list).not.toBeInTheDocument());
+    expect(trigger).toHaveTextContent("正文");
+  });
+
+  it("传入空 options 时也优先使用扁平入口", () => {
+    render(
+      <Select options={[]} placeholder="空列表">
+        <span>组合内容</span>
+      </Select>,
+    );
+    expect(screen.getByRole("combobox")).toHaveTextContent("空列表");
+    expect(screen.queryByText("组合内容")).toBeNull();
+  });
+
+  it.each([
+    {
+      name: "DropdownMenu",
+      Root: DropdownMenu,
+      Trigger: DropdownMenuTrigger,
+      Portal: DropdownMenuPortal,
+      Content: DropdownMenuContent,
+      Group: DropdownMenuGroup,
+      Label: DropdownMenuLabel,
+      Item: DropdownMenuItem,
+      Separator: DropdownMenuSeparator,
+      Sub: DropdownMenuSub,
+      SubTrigger: DropdownMenuSubTrigger,
+      SubContent: DropdownMenuSubContent,
+    },
+    {
+      name: "ContextMenu",
+      Root: ContextMenu,
+      Trigger: ContextMenuTrigger,
+      Portal: ContextMenuPortal,
+      Content: ContextMenuContent,
+      Group: ContextMenuGroup,
+      Label: ContextMenuLabel,
+      Item: ContextMenuItem,
+      Separator: ContextMenuSeparator,
+      Sub: ContextMenuSub,
+      SubTrigger: ContextMenuSubTrigger,
+      SubContent: ContextMenuSubContent,
+    },
+  ])(
+    "$name 的子菜单在独立 Portal 中选择一次，父子退场同时隔离",
+    async ({
+      name,
+      Root,
+      Trigger,
+      Portal,
+      Content,
+      Group,
+      Label,
+      Item,
+      Separator,
+      Sub,
+      SubTrigger,
+      SubContent,
+    }) => {
+      const select = vi.fn();
+      const change = vi.fn();
+      const ref = createRef<HTMLButtonElement>();
+      const host = document.createElement("div");
+      document.body.appendChild(host);
+      try {
+        render(
+          <Root onOpenChange={change}>
+            <Trigger asChild>
+              <Button ref={ref}>笔记操作</Button>
+            </Trigger>
+            <Portal container={host}>
+              <Content>
+                <Label>当前笔记</Label>
+                <Group>
+                  <Item disabled onSelect={select}>
+                    不可用
+                  </Item>
+                  <Sub>
+                    <SubTrigger>移动到</SubTrigger>
+                    <SubContent>
+                      <Item onSelect={select}>归档</Item>
+                    </SubContent>
+                  </Sub>
+                </Group>
+                <Separator />
+                <Item variant="destructive" inset onSelect={select}>
+                  删除
+                </Item>
+              </Content>
+            </Portal>
+          </Root>,
+        );
+        const trigger = screen.getByRole("button");
+        expect(ref.current).toBe(trigger);
+        if (name === "ContextMenu")
+          fireEvent.contextMenu(trigger, { clientX: 12, clientY: 34 });
+        else fireEvent.keyDown(trigger, { key: "ArrowDown" });
+        const menu = await screen.findByRole("menu");
+        expect(host).toContainElement(menu);
+        expect(change).toHaveBeenCalledWith(true);
+        expect(menu).toHaveTextContent("当前笔记");
+        expect(screen.getByRole("separator")).toBeInTheDocument();
+        const danger = screen.getByRole("menuitem", { name: "删除" });
+        expect(danger).toHaveAttribute("data-variant", "destructive");
+        expect(danger).toHaveClass("swell:pl-8");
+        fireEvent.click(screen.getByText("不可用"));
+        expect(select).not.toHaveBeenCalled();
+        fireEvent.keyDown(screen.getByRole("menuitem", { name: "移动到" }), {
+          key: "ArrowRight",
+        });
+        const item = await screen.findByRole("menuitem", { name: "归档" });
+        const sub = item.closest<HTMLElement>('[role="menu"]')!;
+        expect(host).not.toContainElement(sub);
+        fireEvent.click(item);
+        expect(select).toHaveBeenCalledOnce();
+        expect(change).toHaveBeenLastCalledWith(false);
+        for (const layer of [menu, sub]) {
+          expect(layer).toHaveAttribute("inert");
+          expect(layer).toHaveStyle({ pointerEvents: "none" });
+        }
+        fireEvent.keyDown(item, { key: "Enter" });
+        fireEvent.click(danger);
+        expect(select).toHaveBeenCalledOnce();
+        await waitFor(() => expect(menu).not.toBeInTheDocument());
+        expect(sub).not.toBeInTheDocument();
+      } finally {
+        host.remove();
+      }
+    },
+  );
+
+  it("DropdownMenu 触发器透传 ref 和事件，Esc 关闭后不能误选", async () => {
+    const ref = createRef<HTMLButtonElement>();
+    const key = vi.fn();
+    const select = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger ref={ref} asChild>
+          <Button onKeyDown={key}>更多</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={select}>删除</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const trigger = screen.getByRole("button");
+    expect(ref.current).toBe(trigger);
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(key).toHaveBeenCalledOnce();
+    const menu = await screen.findByRole("menu");
+    const item = screen.getByRole("menuitem");
+    fireEvent.keyDown(item, { key: "Escape" });
+    expect(menu).toHaveAttribute("inert");
+    fireEvent.keyDown(item, { key: "Enter" });
+    fireEvent.click(item);
+    expect(select).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it("Select 键盘展开、跳过禁用项、提交值并把焦点还给触发器", async () => {
     const change = vi.fn();
     render(
@@ -638,6 +1030,34 @@ describe("Radix 浮层", () => {
     await waitFor(() => expect(first).toHaveFocus());
     fireEvent.keyDown(first, { key: "ArrowDown" });
     await waitFor(() => expect(next).toHaveFocus());
+  });
+
+  it("Tooltip 箭头、层级和嵌套触发器可组合，退场期禁用交互", async () => {
+    const ref = createRef<HTMLButtonElement>();
+    const focus = vi.fn();
+    render(
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild ref={ref}>
+            <Button onFocus={focus}>提示</Button>
+          </TooltipTrigger>
+          <TooltipContent showArrow className="swell:z-[70]">
+            帮助说明
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    const trigger = screen.getByRole("button");
+    expect(ref.current).toBe(trigger);
+    fireEvent.focus(trigger);
+    const tip = await screen.findByRole("tooltip");
+    expect(focus).toHaveBeenCalledOnce();
+    expect(tip).toHaveClass("swell:z-[70]");
+    expect(tip).not.toHaveClass("swell:z-50");
+    expect(tip.querySelector("svg")).toHaveClass("swell:fill-sw-primary");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(tip).toHaveAttribute("inert");
+    await waitFor(() => expect(tip).not.toBeInTheDocument());
   });
 
   it("Tooltip 聚焦后关联描述，按 Escape 关闭", async () => {
@@ -971,6 +1391,28 @@ describe("运行时切换减少动效", () => {
         media.dispatchEvent(new Event("change"));
       });
   }
+
+  it("Checkbox 切换系统偏好时沿用同一个控件，恢复后重新播放勾选弹簧", async () => {
+    const reduce = systemMotion(false);
+    render(
+      <SwellMotionProvider>
+        <Checkbox aria-label="同步" />
+      </SwellMotionProvider>,
+    );
+    const box = screen.getByRole("checkbox");
+    reduce(true);
+    fireEvent.click(box);
+    const icon = box.querySelector("svg")!.parentElement!;
+    expect(icon.style.transform).not.toContain("scale(");
+    fireEvent.click(box);
+    await waitFor(() => expect(icon).not.toBeInTheDocument());
+    reduce(false);
+    fireEvent.click(box);
+    const animated = box.querySelector("svg")!.parentElement!;
+    expect(animated.style.transform).toContain("scale(");
+    await waitFor(() => expect(animated.style.transform).toBe("none"));
+    expect(screen.getByRole("checkbox")).toBe(box);
+  });
 
   it("Button 和 RippleButton 关闭位移、模糊与波纹，恢复后重新启用", async () => {
     const reduce = systemMotion(false);

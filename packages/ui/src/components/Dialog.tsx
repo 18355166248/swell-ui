@@ -7,6 +7,7 @@ import {
   TriggerContext,
   type DialogContentProps,
 } from "./DialogPanel.js";
+import { Button } from "./Button.js";
 import { cn } from "../utils/cn.js";
 
 export type DialogProps = RadixDialog.DialogProps;
@@ -85,7 +86,12 @@ export function DialogDescription({
     />
   );
 }
-export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+export function DialogFooter({
+  className,
+  children,
+  showCloseButton = false,
+  ...props
+}: ComponentProps<"div"> & { showCloseButton?: boolean }) {
   return (
     <div
       {...props}
@@ -93,6 +99,13 @@ export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
         "swell:mt-6 swell:flex swell:flex-wrap swell:justify-end swell:gap-2",
         className,
       )}
-    />
+    >
+      {children}
+      {showCloseButton && (
+        <DialogClose asChild>
+          <Button variant="outline">关闭</Button>
+        </DialogClose>
+      )}
+    </div>
   );
 }

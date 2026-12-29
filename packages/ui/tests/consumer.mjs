@@ -46,22 +46,29 @@ try {
     join(host, "package.json"),
     JSON.stringify({ private: true, type: "module" }),
   );
-  execFileSync(
-    process.execPath,
-    [
-      "--input-type=module",
-      "--eval",
-      'import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
-    ],
-    { cwd: host, stdio: "inherit" },
-  );
+  const imports = `import {
+    Checkbox, Label, Dialog, DialogContent, DialogTitle, DialogFooter,
+    Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectSeparator, SelectItem,
+    DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuGroup,
+    DropdownMenuSeparator, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
+    ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuLabel, ContextMenuGroup,
+    ContextMenuSeparator, ContextMenuItem, ContextMenuPortal, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent,
+    Input, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
+    DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent,
+    BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic,
+    NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
+  } from "@swell/ui";`;
+  execFileSync(process.execPath, ["--input-type=module", "--eval", imports], {
+    cwd: host,
+    stdio: "inherit",
+  });
   console.log("Node ESM 导入通过");
   writeFileSync(
     join(host, "app.tsx"),
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
-    import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+    ${imports}
 
     function Notify() {
       const {toast, dismiss} = useToast();
@@ -98,6 +105,43 @@ try {
         <Input ref={createRef<HTMLInputElement>()} prefix={<span>@</span>} suffix="元" size="lg" error clearable
           onChange={event => event.currentTarget.value.toUpperCase()} />
         <Select aria-label="预设" ref={createRef<HTMLButtonElement>()} options={[{value:"spring",label:"弹簧"}]} onValueChange={value => value.toUpperCase()} />
+        <Button asChild size="xs" variant="link" ref={createRef<HTMLAnchorElement>()}><a href="#demo">链接</a></Button>
+        <Button size="icon-xs" variant="default" />
+        <Button size="icon-sm" variant="destructive" />
+        <Button size="icon-lg" />
+        <Checkbox ref={createRef<HTMLButtonElement>()} id="all" checked="indeterminate" onCheckedChange={value => value === "indeterminate"} />
+        <Label ref={createRef<HTMLLabelElement>()} htmlFor="all">全选</Label>
+        <Select defaultValue="light" onValueChange={value => value.toUpperCase()}>
+          <SelectTrigger ref={createRef<HTMLButtonElement>()}><SelectValue placeholder="主题" /></SelectTrigger>
+          <SelectContent onCloseAutoFocus={event => event.preventDefault()}>
+            <SelectGroup><SelectLabel>主题</SelectLabel><SelectSeparator /><SelectItem value="light">明亮</SelectItem></SelectGroup>
+          </SelectContent>
+        </Select>
+        <Dialog><DialogContent showCloseButton><DialogTitle>设置</DialogTitle><DialogFooter showCloseButton /></DialogContent></Dialog>
+        <DropdownMenu onOpenChange={open => !open}>
+          <DropdownMenuTrigger asChild><Button>更多</Button></DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent ref={createRef<HTMLDivElement>()}>
+              <DropdownMenuGroup><DropdownMenuLabel>操作</DropdownMenuLabel>
+                <DropdownMenuItem inset variant="destructive" onSelect={event => event.preventDefault()}>删除</DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub><DropdownMenuSubTrigger>移动</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem>归档</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenu>
+        <ContextMenu onOpenChange={open => !open}>
+          <ContextMenuTrigger asChild><Button>更多</Button></ContextMenuTrigger>
+          <ContextMenuPortal>
+            <ContextMenuContent ref={createRef<HTMLDivElement>()}>
+              <ContextMenuGroup><ContextMenuLabel>操作</ContextMenuLabel>
+                <ContextMenuItem inset variant="destructive" onSelect={event => event.preventDefault()}>删除</ContextMenuItem>
+              </ContextMenuGroup>
+              <ContextMenuSeparator />
+              <ContextMenuSub><ContextMenuSubTrigger>移动</ContextMenuSubTrigger><ContextMenuSubContent><ContextMenuItem>归档</ContextMenuItem></ContextMenuSubContent></ContextMenuSub>
+            </ContextMenuContent>
+          </ContextMenuPortal>
+        </ContextMenu>
         <ToastProvider><Notify /><Toaster /></ToastProvider>
         <Drawer>
           <DrawerTrigger>打开</DrawerTrigger>
@@ -108,7 +152,7 @@ try {
         </Drawer>
         <Progress value={25} shimmer />
         <Progress indeterminate />
-        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent side="right">说明</TooltipContent></Tooltip></TooltipProvider>
+        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
         <BlurText by="word">Swell UI</BlurText>
         <ShinyText duration={3}>高光</ShinyText>
         <RippleButton {...press} loading={false} success variant="secondary" ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>波纹</RippleButton>
@@ -160,6 +204,7 @@ try {
     "包内缺少默认 Card 的主题底色规则",
   );
   for (const selector of [
+    ".swell\\:z-\\[70\\]",
     ".sw-shiny-text",
     ".sw-countdown",
     ".sw-progress-shine",

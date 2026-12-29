@@ -36,6 +36,10 @@ import { Landscape, Prism } from "./Artwork.js";
 
 import {
   InputDemo,
+  ButtonSizesDemo,
+  CheckboxDemo,
+  DropdownDemo,
+  ContextDemo,
   SelectDemo,
   ToastDemo,
   DrawerDemo,
@@ -63,6 +67,9 @@ const variants = [
   "ghost",
   "danger",
   "shimmer",
+  "default",
+  "destructive",
+  "link",
 ] as const;
 function ButtonDemo() {
   const [variant, setVariant] = useState<(typeof variants)[number]>("primary");
@@ -188,7 +195,7 @@ function DialogDemo({ text }: { text: string }) {
           <ArrowUpRight />
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showCloseButton>
         <DialogHeader>
           <DialogTitle>弹簧动效代码</DialogTitle>
           <DialogDescription>将当前弹簧参数应用到进场动画。</DialogDescription>
@@ -198,7 +205,7 @@ function DialogDemo({ text }: { text: string }) {
   animate={{ y: 0 }}
   transition={${text}}
 />`}</pre>
-        <DialogFooter>
+        <DialogFooter showCloseButton>
           <DialogClose asChild>
             <Button>
               <Check />
@@ -307,6 +314,12 @@ export function Gallery({
       content: <ButtonDemo />,
     },
     {
+      name: "Button Sizes",
+      hint: "选择图标尺寸，或用链接回到顶部",
+      groups: ["controls"],
+      content: <ButtonSizesDemo />,
+    },
+    {
       name: "Spotlight Card",
       hint: "移动光标，追踪光源",
       groups: ["cards", "motion"],
@@ -368,6 +381,24 @@ export function Gallery({
       hint: "用方向键选择，按回车确认",
       groups: ["forms"],
       content: <SelectDemo />,
+    },
+    {
+      name: "Checkbox + Label",
+      hint: "切换单项，观察全选框的半选状态",
+      groups: ["forms"],
+      content: <CheckboxDemo />,
+    },
+    {
+      name: "Dropdown Menu",
+      hint: "展开「移动到」选择文件夹",
+      groups: ["feedback", "controls"],
+      content: <DropdownDemo />,
+    },
+    {
+      name: "Context Menu",
+      hint: "右键或长按笔记，打开快捷菜单",
+      groups: ["feedback"],
+      content: <ContextDemo />,
     },
     {
       name: "Progress",

@@ -1,32 +1,48 @@
+import { Slot, Slottable } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle } from "lucide-react";
-import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
-import type { ReactNode } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useComposedRefs,
+  type AnimationOptions,
+} from "motion/react";
+import type { ReactNode, ReactElement, Ref } from "react";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 
+const MotionSlot = motion.create(Slot);
+const primary =
+  "swell:bg-sw-primary swell:text-sw-inverse swell:not-disabled:hover:bg-sw-primary/85";
+const danger =
+  "swell:bg-sw-danger swell:text-white swell:not-disabled:hover:bg-sw-danger/90";
 const buttonStyles = cva(
   "sw-control sw-button swell:relative swell:inline-flex swell:shrink-0 swell:items-center swell:justify-center swell:whitespace-nowrap swell:rounded-sw-control swell:font-medium swell:select-none swell:transition-colors swell:disabled:opacity-55 swell:[&_svg]:shrink-0 swell:[&_svg]:size-[1.15em]",
   {
     variants: {
       variant: {
         shimmer: "sw-shimmer swell:bg-sw-primary swell:text-sw-inverse",
-        primary:
-          "swell:bg-sw-primary swell:text-sw-inverse swell:enabled:hover:bg-sw-primary/85",
+        primary,
+        default: primary,
         secondary:
-          "swell:bg-sw-soft swell:text-sw-ink swell:enabled:hover:bg-sw-line",
+          "swell:bg-sw-soft swell:text-sw-ink swell:not-disabled:hover:bg-sw-line",
         outline:
-          "swell:border swell:border-sw-line swell:text-sw-ink swell:enabled:hover:bg-sw-soft",
-        ghost: "swell:text-sw-ink swell:enabled:hover:bg-sw-soft",
-        danger:
-          "swell:bg-sw-danger swell:text-white swell:enabled:hover:bg-sw-danger/90",
+          "swell:border swell:border-sw-line swell:text-sw-ink swell:not-disabled:hover:bg-sw-soft",
+        ghost: "swell:text-sw-ink swell:not-disabled:hover:bg-sw-soft",
+        danger,
+        destructive: danger,
+        link: "swell:text-sw-accent swell:underline-offset-4 swell:not-disabled:hover:underline",
       },
       size: {
+        xs: "swell:h-6 swell:px-2 swell:text-xs",
         sm: "swell:h-8 swell:px-3 swell:text-xs",
         md: "swell:h-10 swell:px-4 swell:text-sm",
         lg: "swell:h-12 swell:px-5 swell:text-base",
+        "icon-xs": "swell:size-6 swell:text-xs",
+        "icon-sm": "swell:size-8 swell:text-sm",
+        "icon-lg": "swell:size-12 swell:text-lg",
         icon: "swell:size-10 swell:text-base",
       },
     },
@@ -36,23 +52,33 @@ const buttonStyles = cva(
 
 export type ButtonProps = SwellElementProps<"button"> &
   VariantProps<typeof buttonStyles> & {
+    asChild?: boolean;
     loading?: boolean;
     success?: boolean;
   };
 
-export function Button(props: ButtonProps) {
-  return <ButtonSurface {...props} />;
+type SlottedButtonProps = Omit<ButtonProps, "asChild" | "ref"> & {
+  asChild: true;
+  ref?: Ref<HTMLElement>;
+};
+
+export function Button(props: SlottedButtonProps): ReactElement;
+export function Button(props: ButtonProps): ReactElement;
+export function Button({ ref, ...props }: ButtonProps | SlottedButtonProps) {
+  const forwardedRef = useComposedRefs<HTMLElement>(ref);
+  return <ButtonSurface {...props} ref={forwardedRef} />;
 }
 
 // 波纹须直接以按钮为定位容器，文字层的 blur 滤镜会改变绝对定位原点。
 export function ButtonSurface({
   overlay,
+  asChild,
   variant,
   size,
   loading,
   success,
   disabled,
-  type = "button",
+  type,
   className,
   children,
   ...props
@@ -72,7 +98,7 @@ export function ButtonSurface({
         scale: 0.86,
         y: 5,
         filter: "blur(4px)",
-        rotate: size === "icon" ? -40 : 0,
+        rotate: size?.startsWith("icon") ? -40 : 0,
       };
   // Motion 在挂载时缓存系统偏好，直接给每次过渡传入当前值，双向切换都无需重挂按钮。
   const transition = reduced
@@ -84,8 +110,19 @@ export function ButtonSurface({
   } satisfies AnimationOptions;
   const blocked = disabled || loading;
   const state = loading ? "loading" : success ? "success" : "idle";
+  const Surface = asChild ? MotionSlot : motion.button;
+  const label = (content: ReactNode) => (
+    <motion.span
+      className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
+      initial={false}
+      animate={state === "idle" ? visible : hidden}
+      transition={transition}
+    >
+      {content}
+    </motion.span>
+  );
   return (
-    <motion.button
+    <Surface
       {...props}
       whileHover={
         reduced
@@ -98,23 +135,29 @@ export function ButtonSurface({
           : (props.whileTap ?? (blocked ? undefined : press.whileTap))
       }
       transition={pressTransition}
-      type={type}
-      disabled={blocked}
+      type={asChild ? type : (type ?? "button")}
+      disabled={asChild ? undefined : blocked}
+      {...(asChild &&
+        blocked && {
+          "aria-disabled": true,
+          tabIndex: -1,
+          onClickCapture: (event: React.MouseEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+          },
+        })}
       aria-busy={loading || undefined}
       data-variant={variant ?? "primary"}
       data-status={state}
       className={cn(buttonStyles({ variant, size }), className)}
     >
       {overlay}
-      {/* 保留原内容参与布局和可访问名称计算，状态图标不改变按钮宽度。 */}
-      <motion.span
-        className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
-        initial={false}
-        animate={state === "idle" ? visible : hidden}
-        transition={transition}
-      >
-        {children}
-      </motion.span>
+      {/* 插槽只替换子元素的内容，保留原节点、事件和 ref，加载时继续占位。 */}
+      {asChild ? (
+        <Slottable child={children}>{label}</Slottable>
+      ) : (
+        label(children)
+      )}
       <AnimatePresence initial={false} mode="popLayout">
         {state !== "idle" && (
           <motion.span
@@ -139,7 +182,7 @@ export function ButtonSurface({
           {loading ? "处理中" : "已完成"}
         </span>
       )}
-    </motion.button>
+    </Surface>
   );
 }
 

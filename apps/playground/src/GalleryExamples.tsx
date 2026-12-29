@@ -1,6 +1,11 @@
 import { useState } from "react";
 import {
   AtSign,
+  ChevronDown,
+  FileText,
+  Folder,
+  Star,
+  Trash2,
   Check,
   CircleCheck,
   CircleX,
@@ -17,6 +22,28 @@ import {
 } from "lucide-react";
 import {
   BlurText,
+  Checkbox,
+  Label,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectGroup,
+  SelectLabel,
   Button,
   Drawer,
   DrawerClose,
@@ -69,7 +96,7 @@ export function SelectDemo() {
   const [value, setValue] = useState("spring");
   return (
     <div className="sample-stack">
-      <label htmlFor="preset">动效预设</label>
+      <Label htmlFor="preset">动效预设 · 两种写法同步选择</Label>
       <Select
         id="preset"
         value={value}
@@ -81,6 +108,22 @@ export function SelectDemo() {
           { value: "custom", label: "自定义（暂不可用）", disabled: true },
         ]}
       />
+      <Select value={value} onValueChange={setValue}>
+        <SelectTrigger aria-label="组合式动效预设">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>物理动效</SelectLabel>
+            <SelectItem value="spring">弹簧回弹</SelectItem>
+          </SelectGroup>
+          <SelectGroup>
+            <SelectLabel>时间曲线</SelectLabel>
+            <SelectItem value="ease">柔和缓出</SelectItem>
+            <SelectItem value="linear">匀速过渡</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -196,7 +239,9 @@ export function TooltipDemo() {
             快捷键
           </Button>
         </TooltipTrigger>
-        <TooltipContent>按 ⌘ K 打开命令面板</TooltipContent>
+        <TooltipContent showArrow className="swell:z-[70]">
+          按 ⌘ K 打开命令面板
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
@@ -236,5 +281,144 @@ export function RippleDemo() {
       <Waves />
       触发波纹
     </RippleButton>
+  );
+}
+
+export function ButtonSizesDemo() {
+  const [active, setActive] = useState("icon-sm");
+  return (
+    <div className="sample-type">
+      <div className="sample-actions size-actions">
+        {(["icon-xs", "icon-sm", "icon-lg"] as const).map((size) => (
+          <Button
+            key={size}
+            size={size}
+            variant={active === size ? "default" : "outline"}
+            aria-label={size}
+            aria-pressed={active === size}
+            onClick={() => setActive(size)}
+          >
+            <Star />
+          </Button>
+        ))}
+      </div>
+      <div className="sample-actions">
+        <Button
+          size="xs"
+          variant="secondary"
+          onClick={() => setActive("icon-sm")}
+        >
+          重置 · {active}
+        </Button>
+        <Button asChild size="xs" variant="link">
+          <a href="#root">回到顶部</a>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function CheckboxDemo() {
+  const [notes, setNotes] = useState(true);
+  const [files, setFiles] = useState(false);
+  return (
+    <div className="sample-stack">
+      <div className="check-line">
+        <Checkbox
+          id="all-files"
+          checked={notes === files ? notes : "indeterminate"}
+          onCheckedChange={(value) => {
+            setNotes(value === true);
+            setFiles(value === true);
+          }}
+        />
+        <Label htmlFor="all-files">全部同步</Label>
+      </div>
+      <div className="sample-actions">
+        <Label>
+          <Checkbox
+            checked={notes}
+            onCheckedChange={(value) => setNotes(value === true)}
+          />
+          笔记
+        </Label>
+        <Label>
+          <Checkbox
+            checked={files}
+            onCheckedChange={(value) => setFiles(value === true)}
+          />
+          附件
+        </Label>
+      </div>
+    </div>
+  );
+}
+
+export function DropdownDemo() {
+  const [location, setLocation] = useState("收件箱");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <Folder />
+          {location}
+          <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuLabel>笔记操作</DropdownMenuLabel>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Folder />
+            移动到
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {["收件箱", "项目", "归档"].map((name) => (
+              <DropdownMenuItem
+                key={name}
+                disabled={name === location}
+                onSelect={() => setLocation(name)}
+              >
+                {name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => setLocation("回收站")}
+        >
+          <Trash2 />
+          移到回收站
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function ContextDemo() {
+  const [starred, setStarred] = useState(false);
+  const [archived, setArchived] = useState(false);
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger className="context-note">
+        <FileText size={18} />
+        设计笔记
+        {starred && <Star size={15} fill="currentColor" />}
+        {archived && <small>已归档</small>}
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={() => setStarred(!starred)}>
+          <Star />
+          {starred ? "取消收藏" : "收藏"}
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onSelect={() => setArchived(!archived)}>
+          <Folder />
+          {archived ? "移出归档" : "归档"}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

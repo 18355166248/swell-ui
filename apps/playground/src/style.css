@@ -957,3 +957,22 @@ footer span {
     transition: none;
   }
 }
+
+.size-actions,
+.check-line,
+.context-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.context-note {
+  width: min(100%, 224px);
+  min-height: 88px;
+  border: 1px dashed var(--sw-track);
+  border-radius: 14px;
+  color: var(--sub);
+  background: var(--sw-soft);
+  cursor: context-menu;
+  user-select: none;
+}

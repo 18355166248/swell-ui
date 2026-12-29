@@ -1,0 +1,271 @@
+import type * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { ChevronRight } from "lucide-react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentProps,
+} from "react";
+import { easeOut, spring } from "../motion/presets.js";
+import { useMotionPreference } from "../motion/useMotionPreference.js";
+import { cn } from "../utils/cn.js";
+import { exitInteraction } from "../utils/exitInteraction.js";
+
+type MenuPrimitives = Pick<
+  typeof Dropdown,
+  | "Root"
+  | "Sub"
+  | "Portal"
+  | "Content"
+  | "SubContent"
+  | "Item"
+  | "SubTrigger"
+  | "Label"
+  | "Separator"
+>;
+export type ContentProps = Omit<
+  ComponentProps<typeof Dropdown.Content>,
+  "asChild" | "forceMount"
+>;
+export type SubContentProps = Omit<
+  ComponentProps<typeof Dropdown.SubContent>,
+  "asChild" | "forceMount"
+>;
+export type ItemProps = ComponentProps<typeof Dropdown.Item> & {
+  variant?: "default" | "destructive";
+  inset?: boolean;
+};
+const itemClass =
+  "swell:flex swell:cursor-default swell:items-center swell:gap-2 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:outline-none swell:data-highlighted:bg-sw-soft swell:data-disabled:pointer-events-none swell:data-disabled:opacity-45 swell:[&_svg]:size-4 swell:[&_svg]:shrink-0";
+
+// 两种菜单共用 Radix Menu 的交互协议，各自保留独立的开关和 Portal 上下文。
+export function createMenuParts(Primitive: MenuPrimitives) {
+  const Open = createContext(false);
+  const InPortal = createContext(false);
+
+  function Menu({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    children,
+    ...props
+  }: Dropdown.DropdownMenuProps) {
+    const [internal, setInternal] = useState(defaultOpen);
+    const visible = open ?? internal;
+    return (
+      <Primitive.Root
+        {...props}
+        open={visible}
+        onOpenChange={(next) => {
+          if (open === undefined) setInternal(next);
+          onOpenChange?.(next);
+        }}
+      >
+        <Open.Provider value={visible}>
+          <InPortal.Provider value={false}>{children}</InPortal.Provider>
+        </Open.Provider>
+      </Primitive.Root>
+    );
+  }
+
+  function Sub({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    children,
+  }: Dropdown.DropdownMenuSubProps) {
+    const [internal, setInternal] = useState(defaultOpen);
+    // 子菜单常挂在另一棵 DOM 树，父层关闭时须同步隔离，即使子层仍受控打开。
+    const visible = useContext(Open) && (open ?? internal);
+    return (
+      <Primitive.Sub
+        open={visible}
+        onOpenChange={(next) => {
+          if (open === undefined) setInternal(next);
+          onOpenChange?.(next);
+        }}
+      >
+        <Open.Provider value={visible}>
+          <InPortal.Provider value={false}>{children}</InPortal.Provider>
+        </Open.Provider>
+      </Primitive.Sub>
+    );
+  }
+
+  function Portal({ children, ...props }: Dropdown.DropdownMenuPortalProps) {
+    return (
+      <InPortal.Provider value>
+        <Primitive.Portal {...props} forceMount>
+          {children}
+        </Primitive.Portal>
+      </InPortal.Provider>
+    );
+  }
+
+  function Panel(
+    panelProps:
+      | { sub?: false; content: ContentProps }
+      | { sub: true; content: SubContentProps },
+  ) {
+    const { children, className, style } = panelProps.content;
+    const present = useIsPresent();
+    const reduced = useMotionPreference();
+    const portaled = useContext(InPortal);
+    const transition = reduced
+      ? { duration: 0 }
+      : { ...spring, opacity: easeOut, reduceMotion: false };
+    const hidden = { opacity: 0, scale: reduced ? 1 : 0.95 };
+    const surface = {
+      forceMount: true as const,
+      asChild: true,
+      ...(!present && exitInteraction),
+      style: present ? style : { ...style, pointerEvents: "none" as const },
+      className: cn(
+        "sw-box swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-40 swell:origin-[var(--radix-popper-transform-origin)] swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        className,
+        !present && "swell:pointer-events-none",
+      ),
+      children: (
+        <motion.div
+          initial={reduced ? false : hidden}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={hidden}
+          transition={transition}
+        >
+          {children}
+        </motion.div>
+      ),
+    };
+    const panel = panelProps.sub ? (
+      <Primitive.SubContent
+        collisionPadding={8}
+        {...panelProps.content}
+        {...surface}
+      />
+    ) : (
+      <Primitive.Content
+        align="start"
+        sideOffset={4}
+        collisionPadding={8}
+        {...panelProps.content}
+        {...surface}
+      />
+    );
+    // 显式 Portal 应沿用调用方的容器，默认则移出父菜单的滚动裁切区。
+    return portaled ? panel : <Portal>{panel}</Portal>;
+  }
+
+  function Content(props: ContentProps) {
+    const open = useContext(Open);
+    return (
+      <AnimatePresence>
+        {open && <Panel key="menu" content={props} />}
+      </AnimatePresence>
+    );
+  }
+
+  function SubContent(props: SubContentProps) {
+    const open = useContext(Open);
+    return (
+      <AnimatePresence>
+        {open && <Panel key="sub" content={props} sub />}
+      </AnimatePresence>
+    );
+  }
+
+  function Item({
+    variant = "default",
+    inset,
+    className,
+    ...props
+  }: ItemProps) {
+    return (
+      <Primitive.Item
+        {...props}
+        data-variant={variant}
+        data-inset={inset}
+        className={cn(
+          itemClass,
+          inset && "swell:pl-8",
+          variant === "destructive" &&
+            "swell:text-[color:var(--sw-danger-text)] swell:data-highlighted:bg-sw-danger/10",
+          className,
+        )}
+      />
+    );
+  }
+
+  function SubTrigger({
+    inset,
+    className,
+    children,
+    ...props
+  }: ComponentProps<typeof Dropdown.SubTrigger> & { inset?: boolean }) {
+    return (
+      <Primitive.SubTrigger
+        {...props}
+        data-inset={inset}
+        className={cn(
+          itemClass,
+          "swell:data-[state=open]:bg-sw-soft",
+          inset && "swell:pl-8",
+          className,
+        )}
+      >
+        {props.asChild ? (
+          children
+        ) : (
+          <>
+            {children}
+            <ChevronRight
+              aria-hidden="true"
+              className="swell:ml-auto swell:rtl:rotate-180"
+            />
+          </>
+        )}
+      </Primitive.SubTrigger>
+    );
+  }
+
+  function Label({
+    inset,
+    className,
+    ...props
+  }: ComponentProps<typeof Dropdown.Label> & { inset?: boolean }) {
+    return (
+      <Primitive.Label
+        {...props}
+        className={cn(
+          "swell:px-2.5 swell:py-1.5 swell:text-xs swell:font-medium swell:text-sw-muted",
+          inset && "swell:pl-8",
+          className,
+        )}
+      />
+    );
+  }
+
+  function Separator({
+    className,
+    ...props
+  }: ComponentProps<typeof Dropdown.Separator>) {
+    return (
+      <Primitive.Separator
+        {...props}
+        className={cn("swell:my-1 swell:h-px swell:bg-sw-line", className)}
+      />
+    );
+  }
+
+  return {
+    Menu,
+    Sub,
+    Portal,
+    Content,
+    SubContent,
+    Item,
+    SubTrigger,
+    Label,
+    Separator,
+  };
+}

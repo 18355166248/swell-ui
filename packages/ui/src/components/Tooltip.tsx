@@ -1,5 +1,5 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
   createContext,
   useContext,
@@ -8,6 +8,7 @@ import {
 } from "react";
 import { spring, easeOut } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
+import { exitInteraction } from "../utils/exitInteraction.js";
 import { cn } from "../utils/cn.js";
 
 export const TooltipProvider = RadixTooltip.Provider;
@@ -43,10 +44,21 @@ export type TooltipContentProps = Omit<
   ComponentProps<typeof RadixTooltip.Content>,
   "asChild" | "forceMount"
 > & {
+  showArrow?: boolean;
   container?: RadixTooltip.TooltipPortalProps["container"];
 };
 
-export function TooltipContent({
+export function TooltipContent(props: TooltipContentProps) {
+  const open = useContext(OpenContext);
+  return (
+    <AnimatePresence>
+      {open && <TooltipPanel key="tooltip" {...props} />}
+    </AnimatePresence>
+  );
+}
+
+function TooltipPanel({
+  showArrow = false,
   children,
   container,
   className,
@@ -54,8 +66,11 @@ export function TooltipContent({
   sideOffset = 7,
   ...props
 }: TooltipContentProps) {
-  const open = useContext(OpenContext);
+  const present = useIsPresent();
   const reduced = useMotionPreference();
+  const transition = reduced
+    ? { duration: 0 }
+    : { ...spring, opacity: easeOut, reduceMotion: false };
   const offset = {
     top: { y: 4 },
     bottom: { y: -4 },
@@ -66,30 +81,36 @@ export function TooltipContent({
     ? { opacity: 0 }
     : { opacity: 0, scale: 0.95, ...offset[side] };
   return (
-    <AnimatePresence>
-      {open && (
-        <RadixTooltip.Portal key="tooltip" container={container} forceMount>
-          <RadixTooltip.Content
-            asChild
-            side={side}
-            sideOffset={sideOffset}
-            {...props}
-            className={cn(
-              "sw-box swell:z-50 swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
-              className,
-            )}
-          >
-            <motion.div
-              initial={hidden}
-              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-              exit={hidden}
-              transition={{ ...spring, opacity: easeOut }}
-            >
-              {children}
-            </motion.div>
-          </RadixTooltip.Content>
-        </RadixTooltip.Portal>
-      )}
-    </AnimatePresence>
+    <RadixTooltip.Portal container={container} forceMount>
+      <RadixTooltip.Content
+        asChild
+        side={side}
+        sideOffset={sideOffset}
+        {...props}
+        {...(!present && exitInteraction)}
+        style={
+          present ? props.style : { ...props.style, pointerEvents: "none" }
+        }
+        className={cn(
+          "sw-box swell:z-50 swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
+          className,
+        )}
+      >
+        <motion.div
+          initial={hidden}
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          exit={hidden}
+          transition={transition}
+        >
+          {children}
+          {showArrow && (
+            <RadixTooltip.Arrow
+              aria-hidden="true"
+              className="swell:fill-sw-primary"
+            />
+          )}
+        </motion.div>
+      </RadixTooltip.Content>
+    </RadixTooltip.Portal>
   );
 }

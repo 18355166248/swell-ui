@@ -205,6 +205,13 @@ describe("Dialog", () => {
   );
 });
 
+it("默认 Card 使用组件库的主题底色", () => {
+  render(<Card>默认卡片</Card>);
+  const card = screen.getByText("默认卡片");
+  expect(card).toHaveClass("swell:bg-sw-surface");
+  expect(card).not.toHaveClass("bg-sw-surface");
+});
+
 it("Card 合并传入的布局样式，保留变体", () => {
   render(
     <Card variant="elevated" className="p-3">

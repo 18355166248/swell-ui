@@ -65,6 +65,10 @@ try {
 
     export const app = (
       <SwellMotionProvider>
+        <Card layout="position" transition={{ duration: 0.1, ease: "easeOut" }}
+          onTap={(event, info) => { event.preventDefault(); info.point.x.toFixed(); }}>
+          <Button layout transition={{ ease: [0.22, 1, 0.36, 1] as const }}>预览</Button>
+        </Card>
         <Card variant="interactive" transition={spring}>
           <Button {...press} variant="primary" ref={createRef<HTMLButtonElement>()}
             onClick={event => event.currentTarget.focus()}>保存</Button>
@@ -112,6 +116,12 @@ try {
     "包内含未隔离的全局工具类",
   );
   assert.ok(css.includes(".swell\\:inline-flex"), "包内缺少带前缀的组件样式");
+  // 匹配完整选择器，避免仅生成 glass 的 /65 规则也能通过。
+  assert.match(
+    css,
+    /\.swell\\:bg-sw-surface(?=\s*[,\{])[^{]*\{[^}]*background-color:\s*var\(--sw-surface\)/,
+    "包内缺少默认 Card 的主题底色规则",
+  );
   console.log("独立 CSS 检查通过");
 } finally {
   rmSync(host, { recursive: true, force: true });

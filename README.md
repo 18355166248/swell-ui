@@ -36,7 +36,7 @@ export function App() {
 - `CopyButton` 依赖宿主的 `navigator.clipboard.writeText`。WebView 或扩展环境需确认权限和安全上下文，拒绝访问时可用 `onCopyError` 提供手动复制入口。
 - `Card` 是布局容器，`interactive` 提供悬停反馈。实际操作请使用语义化按钮或链接。
 - `SwellMotionProvider` 跟随系统减少动态效果设置。可单独导入 `press`、`spring`、`easeOut` 与 `cn`。
-- `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。动效属性包括 `initial`、`animate`、`exit`、`whileHover`、`whileTap` 和 `transition`，支持位移、缩放、旋转和透明度。完整的 Motion 手势与拖拽行为可由宿主在外层实现。
+- `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。共用的 `SwellMotionProps` 包含 `initial`、`animate`、`exit`、`whileHover`、`whileTap`、`layout`、`onTap` 和 `transition`。`transition.ease` 可传 `"easeOut"` 等标准缓动名或四个数字组成的贝塞尔曲线参数。
 - 内部 Tailwind 工具类使用 `swell:` 前缀。宿主通过 `className` 传入自己的工具类即可覆盖默认布局。
 
 ## 验证

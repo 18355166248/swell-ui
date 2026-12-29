@@ -9,7 +9,7 @@ const cardStyles = cva(
   {
     variants: {
       variant: {
-        default: "bg-sw-surface",
+        default: "swell:bg-sw-surface",
         elevated: "swell:bg-sw-surface swell:shadow-sw-raised",
         glass: "swell:bg-sw-surface/65 swell:backdrop-blur-lg",
         interactive:

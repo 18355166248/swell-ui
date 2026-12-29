@@ -113,7 +113,7 @@ export function SelectDemo() {
         <SelectTrigger aria-label="组合式动效预设">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent surface="glass">
           <SelectGroup>
             <SelectLabel>物理动效</SelectLabel>
             <SelectItem value="spring">弹簧回弹</SelectItem>
@@ -172,7 +172,7 @@ export function DrawerDemo() {
               {label}
             </Button>
           </DrawerTrigger>
-          <DrawerContent side={side}>
+          <DrawerContent side={side} surface="frosted">
             <DrawerHeader>
               <DrawerTitle>预览设置</DrawerTitle>
               <DrawerDescription>
@@ -366,14 +366,14 @@ export function DropdownDemo() {
           <ChevronDown />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
+      <DropdownMenuContent surface="glass">
         <DropdownMenuLabel>笔记操作</DropdownMenuLabel>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Folder />
             移动到
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent surface="glass">
             {["收件箱", "项目", "归档"].map((name) => (
               <DropdownMenuItem
                 key={name}
@@ -409,7 +409,7 @@ export function ContextDemo() {
         {starred && <Star size={15} fill="currentColor" />}
         {archived && <small>已归档</small>}
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent surface="glass">
         <ContextMenuItem onSelect={() => setStarred(!starred)}>
           <Star />
           {starred ? "取消收藏" : "收藏"}

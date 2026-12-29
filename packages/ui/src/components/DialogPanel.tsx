@@ -1,18 +1,14 @@
 import { X } from "lucide-react";
 import { Button } from "./Button.js";
 import * as RadixDialog from "@radix-ui/react-dialog";
-import {
-  AnimatePresence,
-  motion,
-  useComposedRefs,
-  useIsPresent,
-} from "motion/react";
+import { motion, useComposedRefs, useIsPresent } from "motion/react";
 import {
   createContext,
   useContext,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type RefObject,
   type ComponentProps,
 } from "react";
@@ -20,18 +16,63 @@ import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
 import { cn } from "../utils/cn.js";
+import { LayerPresence, surfaceClass, type LayerProps } from "./Layer.js";
 
-export const TriggerContext =
+const TriggerContext =
   createContext<RefObject<HTMLButtonElement | null> | null>(null);
 export const OpenContext = createContext(false);
+
+// AlertDialog 使用独立的 Radix scope，开关和退场焦点策略与 Dialog 一致。
+export function createDialogRoot(
+  Primitive: Pick<typeof RadixDialog, "Root" | "Trigger">,
+) {
+  function Root({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    children,
+    ...props
+  }: RadixDialog.DialogProps) {
+    const [internal, setInternal] = useState(defaultOpen);
+    const visible = open ?? internal;
+    const trigger = useRef<HTMLButtonElement>(null);
+    return (
+      <Primitive.Root
+        {...props}
+        open={visible}
+        onOpenChange={(next) => {
+          if (open === undefined) setInternal(next);
+          onOpenChange?.(next);
+        }}
+      >
+        <TriggerContext.Provider value={trigger}>
+          <OpenContext.Provider value={visible}>
+            {children}
+          </OpenContext.Provider>
+        </TriggerContext.Provider>
+      </Primitive.Root>
+    );
+  }
+
+  function Trigger({
+    ref,
+    ...props
+  }: ComponentProps<typeof Primitive.Trigger>) {
+    const trigger = useContext(TriggerContext);
+    const triggerRef = useComposedRefs(ref, trigger);
+    return <Primitive.Trigger {...props} ref={triggerRef} />;
+  }
+  return { Root, Trigger };
+}
 
 export type DialogContentProps = Omit<
   ComponentProps<typeof RadixDialog.Content>,
   "asChild" | "forceMount"
-> & {
-  showCloseButton?: boolean;
-  container?: RadixDialog.DialogPortalProps["container"];
-};
+> &
+  LayerProps & {
+    showCloseButton?: boolean;
+    container?: RadixDialog.DialogPortalProps["container"];
+  };
 
 const sides = {
   left: "swell:inset-y-0 swell:left-0 swell:w-[min(26rem,90vw)] swell:rounded-r-sw-panel",
@@ -41,18 +82,25 @@ const sides = {
     "swell:inset-x-0 swell:bottom-0 swell:max-h-[85dvh] swell:rounded-t-sw-panel swell:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
 };
 
-type PanelProps = DialogContentProps & { side?: keyof typeof sides };
+type PanelProps = DialogContentProps & {
+  side?: keyof typeof sides;
+  primitive?: Pick<typeof RadixDialog, "Portal" | "Overlay" | "Content">;
+  inPortal?: boolean;
+};
 
-export function DialogPanel(props: PanelProps) {
+export function DialogPanel({ disableExitAnimation, ...props }: PanelProps) {
   const open = useContext(OpenContext);
   return (
-    <AnimatePresence>
-      {open && <PanelPortal key="dialog" {...props} />}
-    </AnimatePresence>
+    <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
+      <PanelPortal {...props} />
+    </LayerPresence>
   );
 }
 
 function PanelPortal({
+  primitive: Primitive = RadixDialog,
+  inPortal,
+  surface = "default",
   ref,
   onCloseAutoFocus,
   side,
@@ -94,9 +142,62 @@ function PanelPortal({
       : side
         ? { x: side === "right" ? "100%" : "-100%" }
         : { opacity: 0, y: 10, scale: 0.96, filter: "blur(6px)" };
+  const transition = reduced
+    ? { duration: 0 }
+    : { ...spring, opacity: easeOut, filter: easeOut, reduceMotion: false };
+  const content = (
+    <Primitive.Content
+      asChild
+      {...props}
+      ref={panelRef}
+      style={present ? props.style : { ...props.style, pointerEvents: "none" }}
+      {...(!present && exitInteraction)}
+      onCloseAutoFocus={(event) => {
+        if (onCloseAutoFocus) onCloseAutoFocus(event);
+        else if (!present) event.preventDefault();
+      }}
+      data-side={side}
+      data-surface={surface}
+      className={cn(
+        "sw-box sw-modal swell:fixed swell:z-50 swell:overflow-auto swell:border swell:border-sw-line swell:bg-sw-surface swell:p-6 swell:text-sw-ink swell:shadow-sw-modal swell:outline-none",
+        side
+          ? sides[side]
+          : "swell:top-1/2 swell:left-1/2 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:rounded-sw-panel",
+        surfaceClass(surface),
+        className,
+        !present && "swell:pointer-events-none",
+      )}
+    >
+      <motion.div
+        initial={hidden}
+        animate={
+          side
+            ? { opacity: 1, x: "0%", y: "0%" }
+            : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+        }
+        exit={hidden}
+        transition={transition}
+      >
+        {children}
+        {showCloseButton && (
+          <RadixDialog.Close asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="关闭对话框"
+              className="swell:absolute swell:top-2 swell:right-2"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </RadixDialog.Close>
+        )}
+      </motion.div>
+    </Primitive.Content>
+  );
+  if (inPortal) return content;
   return (
-    <RadixDialog.Portal forceMount container={container}>
-      <RadixDialog.Overlay
+    <Primitive.Portal forceMount container={container}>
+      <Primitive.Overlay
         asChild
         style={present ? undefined : { pointerEvents: "none" }}
       >
@@ -105,56 +206,10 @@ function PanelPortal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={easeOut}
+          transition={reduced ? { duration: 0 } : easeOut}
         />
-      </RadixDialog.Overlay>
-      <RadixDialog.Content
-        asChild
-        {...props}
-        ref={panelRef}
-        style={
-          present ? props.style : { ...props.style, pointerEvents: "none" }
-        }
-        {...(!present && exitInteraction)}
-        onCloseAutoFocus={(event) => {
-          if (onCloseAutoFocus) onCloseAutoFocus(event);
-          else if (!present) event.preventDefault();
-        }}
-        data-side={side}
-        className={cn(
-          "sw-box swell:fixed swell:z-50 swell:overflow-auto swell:border swell:border-sw-line swell:bg-sw-surface swell:p-6 swell:text-sw-ink swell:shadow-sw-modal swell:outline-none",
-          side
-            ? sides[side]
-            : "swell:top-1/2 swell:left-1/2 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:rounded-sw-panel",
-          className,
-          !present && "swell:pointer-events-none",
-        )}
-      >
-        <motion.div
-          initial={hidden}
-          animate={
-            side
-              ? { opacity: 1, x: "0%", y: "0%" }
-              : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
-          }
-          exit={hidden}
-          transition={{ ...spring, opacity: easeOut, filter: easeOut }}
-        >
-          {children}
-          {showCloseButton && (
-            <RadixDialog.Close asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="关闭对话框"
-                className="swell:absolute swell:top-2 swell:right-2"
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </RadixDialog.Close>
-          )}
-        </motion.div>
-      </RadixDialog.Content>
-    </RadixDialog.Portal>
+      </Primitive.Overlay>
+      {content}
+    </Primitive.Portal>
   );
 }

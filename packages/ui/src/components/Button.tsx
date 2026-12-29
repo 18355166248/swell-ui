@@ -206,7 +206,11 @@ export function ButtonSurface({
   // 插槽只替换内容，图标反馈、折射层及状态提示仍归实际触发节点所有。
   const label = (content: ReactNode) => (
     <motion.span
-      className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
+      className={cn(
+        "sw-button-content swell:inline-flex swell:items-center swell:justify-center",
+        size === "xs" ? "swell:gap-1" : "swell:gap-2",
+        !inline && "sw-button-label",
+      )}
       initial={false}
       animate={inline || state === "idle" ? visible : hidden}
       transition={transition}
@@ -271,7 +275,8 @@ export function ButtonSurface({
             props.onKeyDownCapture?.(event);
           },
         })}
-      aria-busy={loading || undefined}
+      aria-busy={props["aria-busy"] ?? (loading || undefined)}
+      data-size={size ?? "md"}
       data-variant={variant ?? "primary"}
       data-material={surface}
       data-status={state}
@@ -296,7 +301,7 @@ export function ButtonSurface({
           <motion.span
             key={state}
             aria-hidden="true"
-            className="swell:absolute swell:inset-0 swell:inline-flex swell:items-center swell:justify-center"
+            className="sw-button-feedback swell:absolute swell:inset-0 swell:inline-flex swell:items-center swell:justify-center"
             initial={hidden}
             animate={visible}
             exit={hidden}

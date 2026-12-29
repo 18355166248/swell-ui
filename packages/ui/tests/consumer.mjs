@@ -47,6 +47,10 @@ try {
     JSON.stringify({ private: true, type: "module" }),
   );
   const imports = `import {
+    AlertDialog, AlertDialogTrigger, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent,
+    AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
+    Popover, PopoverAnchor, PopoverTrigger, PopoverContent, PopoverClose,
+    ScrollArea, Textarea, RadioGroup, RadioGroupItem, Badge, Separator,
     Checkbox, Label, Dialog, DialogContent, DialogTitle, DialogFooter,
     Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectSeparator, SelectItem,
     DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuGroup,
@@ -145,6 +149,30 @@ try {
           <AnimatedTabs aria-label="视图" items={[{value:"one",label:"一"}]} value="one"
             onValueChange={value => value.toUpperCase()} />
         </Card>
+        <ScrollArea viewportRef={createRef<HTMLDivElement>()} onScroll={event=>event.currentTarget.scrollTop}>
+          <Textarea ref={createRef<HTMLTextAreaElement>()} size="xs" error onChange={event=>event.currentTarget.value} />
+          <Separator orientation="vertical" />
+          <RadioGroup onValueChange={value=>value.toUpperCase()}><RadioGroupItem value="one" /></RadioGroup>
+          <Badge variant="glass" size="sm">归档</Badge>
+        </ScrollArea>
+        <Popover>
+          <PopoverAnchor />
+          <PopoverTrigger asChild><Button size="xs" aria-busy={false}>详情</Button></PopoverTrigger>
+          <PopoverContent surface="glass" disableExitAnimation ref={createRef<HTMLDivElement>()}>
+            <PopoverClose>关闭</PopoverClose>
+          </PopoverContent>
+        </Popover>
+        <AlertDialog>
+          <AlertDialogTrigger>删除</AlertDialogTrigger>
+          <AlertDialogPortal>
+            <AlertDialogOverlay />
+            <AlertDialogContent surface="frosted" disableExitAnimation>
+              <AlertDialogHeader><AlertDialogTitle>确定？</AlertDialogTitle><AlertDialogDescription>删除</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogFooter><AlertDialogCancel>取消</AlertDialogCancel><AlertDialogAction>确定</AlertDialogAction></AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialogPortal>
+        </AlertDialog>
+        <Input size="xs" />
         <Input ref={createRef<HTMLInputElement>()} prefix={<span>@</span>} suffix="元" size="lg" error clearable
           onChange={event => event.currentTarget.value.toUpperCase()} />
         <Select aria-label="预设" ref={createRef<HTMLButtonElement>()} options={[{value:"spring",label:"弹簧"}]} onValueChange={value => value.toUpperCase()} />
@@ -165,16 +193,16 @@ try {
         <Checkbox ref={createRef<HTMLButtonElement>()} id="all" checked="indeterminate" onCheckedChange={value => value === "indeterminate"} />
         <Label ref={createRef<HTMLLabelElement>()} htmlFor="all">全选</Label>
         <Select defaultValue="light" onValueChange={value => value.toUpperCase()}>
-          <SelectTrigger ref={createRef<HTMLButtonElement>()}><SelectValue placeholder="主题" /></SelectTrigger>
-          <SelectContent onCloseAutoFocus={event => event.preventDefault()}>
+          <SelectTrigger size="xs" ref={createRef<HTMLButtonElement>()}><SelectValue placeholder="主题" /></SelectTrigger>
+          <SelectContent disableExitAnimation surface="glass" onCloseAutoFocus={event => event.preventDefault()}>
             <SelectGroup><SelectLabel>主题</SelectLabel><SelectSeparator /><SelectItem value="light">明亮</SelectItem></SelectGroup>
           </SelectContent>
         </Select>
-        <Dialog><DialogContent showCloseButton><DialogTitle>设置</DialogTitle><DialogFooter showCloseButton /></DialogContent></Dialog>
+        <Dialog><DialogContent disableExitAnimation surface="glass" showCloseButton><DialogTitle>设置</DialogTitle><DialogFooter showCloseButton /></DialogContent></Dialog>
         <DropdownMenu onOpenChange={open => !open}>
           <DropdownMenuTrigger asChild><Button>更多</Button></DropdownMenuTrigger>
           <DropdownMenuPortal>
-            <DropdownMenuContent ref={createRef<HTMLDivElement>()}>
+            <DropdownMenuContent disableExitAnimation surface="frosted" ref={createRef<HTMLDivElement>()}>
               <DropdownMenuGroup><DropdownMenuLabel>操作</DropdownMenuLabel>
                 <DropdownMenuItem inset variant="destructive" onSelect={event => event.preventDefault()}>删除</DropdownMenuItem>
               </DropdownMenuGroup>
@@ -186,7 +214,7 @@ try {
         <ContextMenu onOpenChange={open => !open}>
           <ContextMenuTrigger asChild><Button>更多</Button></ContextMenuTrigger>
           <ContextMenuPortal>
-            <ContextMenuContent ref={createRef<HTMLDivElement>()}>
+            <ContextMenuContent disableExitAnimation surface="glass" ref={createRef<HTMLDivElement>()}>
               <ContextMenuGroup><ContextMenuLabel>操作</ContextMenuLabel>
                 <ContextMenuItem inset variant="destructive" onSelect={event => event.preventDefault()}>删除</ContextMenuItem>
               </ContextMenuGroup>
@@ -198,14 +226,14 @@ try {
         <ToastProvider><Notify /><Toaster /></ToastProvider>
         <Drawer>
           <DrawerTrigger>打开</DrawerTrigger>
-          <DrawerContent side="bottom">
+          <DrawerContent disableExitAnimation surface="glass" side="bottom">
             <DrawerHeader><DrawerTitle>设置</DrawerTitle><DrawerDescription>预览</DrawerDescription></DrawerHeader>
             <DrawerFooter><DrawerClose>关闭</DrawerClose></DrawerFooter>
           </DrawerContent>
         </Drawer>
         <Progress value={25} shimmer />
         <Progress indeterminate />
-        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
+        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent disableExitAnimation side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
         <BlurText by="word">Swell UI</BlurText>
         <ShinyText duration={3}>高光</ShinyText>
         <RippleButton {...press} loading={false} success variant="secondary" ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>波纹</RippleButton>
@@ -258,6 +286,9 @@ try {
   );
   for (const selector of [
     ".swell\\:z-\\[70\\]",
+    ".sw-layer[data-surface]",
+    ".swell\\:backdrop-blur-xl",
+    ".swell\\:backdrop-saturate-180",
     ".sw-button-group",
     ".sw-glass-button",
     ".sw-material",

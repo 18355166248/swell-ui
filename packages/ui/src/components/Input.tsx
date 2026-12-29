@@ -13,7 +13,7 @@ import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 
 export type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> & {
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   prefix?: ReactNode;
   suffix?: ReactNode;
   clearable?: boolean;
@@ -21,6 +21,7 @@ export type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> & {
 };
 
 const sizes = {
+  xs: "swell:h-6 swell:gap-1 swell:px-2 swell:text-xs",
   sm: "swell:h-8 swell:px-2 swell:text-xs",
   md: "swell:h-10 swell:px-3 swell:text-sm",
   lg: "swell:h-12 swell:px-4 swell:text-base",
@@ -78,8 +79,9 @@ export function Input({
   }
   return (
     <motion.span
+      data-size={size}
       className={cn(
-        "sw-box swell:inline-flex swell:min-w-0 swell:items-center swell:gap-2 swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-muted swell:transition-colors",
+        "sw-box sw-input swell:inline-flex swell:min-w-0 swell:items-center swell:gap-2 swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-muted swell:transition-colors",
         sizes[size],
         error
           ? "swell:border-sw-danger swell:focus-within:outline-2 swell:focus-within:outline-offset-2 swell:focus-within:outline-sw-accent"
@@ -91,7 +93,11 @@ export function Input({
       animate={{ x: error && !reduced ? [0, -3, 3, -2, 1, 0] : 0 }}
       transition={shake}
     >
-      {prefix}
+      {prefix != null && typeof prefix !== "boolean" && (
+        <span className="sw-input-prefix swell:inline-flex swell:shrink-0">
+          {prefix}
+        </span>
+      )}
       <input
         {...props}
         ref={input}
@@ -100,7 +106,7 @@ export function Input({
         disabled={disabled}
         readOnly={readOnly}
         aria-invalid={error || props["aria-invalid"]}
-        className="sw-control swell:h-full swell:min-w-0 swell:flex-1 swell:cursor-text swell:text-sw-ink swell:placeholder:text-sw-muted swell:focus-visible:outline-none"
+        className="sw-control sw-input-field swell:h-full swell:min-w-0 swell:flex-1 swell:cursor-text swell:text-sw-ink swell:placeholder:text-sw-muted swell:focus-visible:outline-none"
         onChange={(event) => {
           if (value === undefined) setFilled(!!event.currentTarget.value);
           onChange?.(event);
@@ -111,7 +117,7 @@ export function Input({
           <motion.button
             type="button"
             aria-label="清除输入"
-            className="sw-control swell:inline-flex swell:shrink-0 swell:rounded-full swell:p-0.5 swell:hover:bg-sw-soft swell:hover:text-sw-ink"
+            className="sw-control sw-input-clear swell:inline-flex swell:shrink-0 swell:rounded-full swell:p-0.5 swell:hover:bg-sw-soft swell:hover:text-sw-ink"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -123,7 +129,11 @@ export function Input({
           </motion.button>
         )}
       </AnimatePresence>
-      {suffix}
+      {suffix != null && typeof suffix !== "boolean" && (
+        <span className="sw-input-suffix swell:inline-flex swell:shrink-0">
+          {suffix}
+        </span>
+      )}
     </motion.span>
   );
 }

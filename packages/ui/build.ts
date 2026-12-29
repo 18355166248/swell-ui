@@ -1,2 +1,2 @@
 import "./src/tokens/theme.css";
-export * from "./src";
+export * from "./src/index.js";

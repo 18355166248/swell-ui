@@ -34,6 +34,10 @@
 @layer theme {
   :root,
   [data-theme="light"] {
+    --sw-layer-rim: rgb(255 255 255 / 88%);
+    --sw-layer-edge: rgb(34 47 74 / 19%);
+    --sw-layer-light: rgb(255 255 255 / 46%);
+    --sw-glass-tint: 63%;
     --sw-canvas: #f6f6f4;
     --sw-surface: #fff;
     --sw-ink: #191a1c;
@@ -52,6 +56,10 @@
   }
   [data-theme="dark"],
   .dark {
+    --sw-layer-rim: rgb(255 255 255 / 34%);
+    --sw-layer-edge: rgb(255 255 255 / 22%);
+    --sw-layer-light: rgb(255 255 255 / 12%);
+    --sw-glass-tint: 74%;
     --sw-canvas: #141517;
     --sw-surface: #1e2023;
     --sw-ink: #f4f5f6;
@@ -658,6 +666,50 @@
 }
 
 @layer components {
+  /* 先给不支持背景滤镜的 WebView 提供实色底，再按主题叠加透光和边缘反射。 */
+  .sw-layer[data-surface] {
+    --sw-layer-tint: var(--sw-glass-tint);
+    --sw-layer-shadow: var(--sw-raised);
+    --sw-muted: color-mix(in srgb, var(--sw-ink) 82%, var(--sw-surface));
+    color: var(--sw-ink);
+    background-color: var(--sw-surface);
+    background-image: linear-gradient(
+      135deg,
+      var(--sw-layer-light),
+      transparent 38%,
+      transparent 76%,
+      var(--sw-layer-light) 125%
+    );
+    border-color: var(--sw-layer-edge);
+    box-shadow:
+      inset 0 1px 0 var(--sw-layer-rim),
+      inset 1px 0 0 var(--sw-layer-light),
+      inset 0 -1px 0 var(--sw-layer-light),
+      var(--sw-layer-shadow);
+  }
+  .sw-layer[data-surface="frosted"] {
+    --sw-layer-tint: 86%;
+  }
+  .sw-layer.sw-modal {
+    --sw-layer-shadow: var(--sw-modal);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .sw-layer[data-surface] {
+      background-color: color-mix(
+        in srgb,
+        var(--sw-surface) var(--sw-layer-tint),
+        transparent
+      );
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .sw-layer[data-surface] {
+      background-color: var(--sw-surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   .sw-toast {
     --sw-toast-color: var(--sw-accent);
   }

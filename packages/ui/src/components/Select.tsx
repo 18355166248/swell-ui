@@ -14,10 +14,18 @@ import {
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
+import { surfaceClass, type LayerProps } from "./Layer.js";
 import { cn } from "../utils/cn.js";
 
+const sizes = {
+  xs: "swell:h-6 swell:px-2 swell:gap-1 swell:text-xs",
+  sm: "swell:h-8 swell:px-2 swell:gap-2 swell:text-xs",
+  md: "swell:h-10 swell:px-3 swell:gap-4 swell:text-sm",
+  lg: "swell:h-12 swell:px-4 swell:gap-4 swell:text-base",
+};
+
 export type SelectProps = RadixSelect.SelectProps &
-  Pick<
+  LayerProps & { size?: keyof typeof sizes } & Pick<
     ComponentProps<typeof RadixSelect.Trigger>,
     | "aria-label"
     | "aria-labelledby"
@@ -41,6 +49,9 @@ const SelectContext = createContext<{
 
 export function Select({
   options,
+  size,
+  surface,
+  disableExitAnimation,
   children,
   placeholder,
   container,
@@ -79,6 +90,7 @@ export function Select({
         ) : (
           <>
             <SelectTrigger
+              size={size}
               ref={ref}
               id={id}
               aria-label={label}
@@ -89,7 +101,11 @@ export function Select({
             >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
-            <SelectContent container={container}>
+            <SelectContent
+              container={container}
+              surface={surface}
+              disableExitAnimation={disableExitAnimation}
+            >
               {options.map(({ value, label, disabled }) => (
                 <SelectItem key={value} value={value} disabled={disabled}>
                   {label}
@@ -106,12 +122,17 @@ export function Select({
 export const SelectValue = RadixSelect.Value;
 export const SelectGroup = RadixSelect.Group;
 
+export type SelectTriggerProps = Omit<
+  ComponentProps<typeof RadixSelect.Trigger>,
+  "asChild"
+> & { size?: keyof typeof sizes };
 export function SelectTrigger({
+  size = "md",
   ref,
   className,
   children,
   ...props
-}: Omit<ComponentProps<typeof RadixSelect.Trigger>, "asChild">) {
+}: SelectTriggerProps) {
   const { visible, mounted, trigger } = useContext(SelectContext)!;
   const triggerRef = useComposedRefs(ref, trigger);
   return (
@@ -119,15 +140,22 @@ export function SelectTrigger({
       // forceMount 期间保留触发器供退场时读屏聚焦。
       data-radix-aria-hidden-exclude={visible || mounted ? "" : undefined}
       ref={triggerRef}
+      data-size={size}
       {...props}
       className={cn(
-        "sw-control swell:inline-flex swell:h-10 swell:items-center swell:justify-between swell:gap-4 swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:px-3 swell:text-sm swell:text-sw-ink swell:data-placeholder:text-sw-muted swell:disabled:opacity-55",
+        "sw-control sw-select-trigger swell:inline-flex swell:items-center swell:justify-between swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:data-placeholder:text-sw-muted swell:disabled:opacity-55",
+        sizes[size],
         className,
       )}
     >
-      {children}
+      <span className="sw-select-value swell:min-w-0 swell:truncate">
+        {children}
+      </span>
       <RadixSelect.Icon asChild>
-        <ChevronDown size={16} />
+        <ChevronDown
+          className="sw-select-icon swell:shrink-0"
+          size={size === "xs" ? 12 : 16}
+        />
       </RadixSelect.Icon>
     </RadixSelect.Trigger>
   );
@@ -136,11 +164,14 @@ export function SelectTrigger({
 export type SelectContentProps = Omit<
   ComponentProps<typeof RadixSelect.Content>,
   "asChild" | "forceMount"
-> & {
-  container?: RadixSelect.SelectPortalProps["container"];
-};
+> &
+  LayerProps & {
+    container?: RadixSelect.SelectPortalProps["container"];
+  };
 
 export function SelectContent({
+  surface = "default",
+  disableExitAnimation,
   children,
   container,
   className,
@@ -153,7 +184,11 @@ export function SelectContent({
     ? { duration: 0 }
     : { ...spring, opacity: easeOut, filter: easeOut, reduceMotion: false };
   const list = useRef<HTMLDivElement>(null);
-  const exiting = mounted && !visible;
+  // 跳过退场仍须交还 Radix 的离屏选项，保留表单值和键盘检索。
+  const exiting = mounted && !visible && !disableExitAnimation;
+  useEffect(() => {
+    if (disableExitAnimation && !visible) setMounted(false);
+  }, [disableExitAnimation, visible, setMounted]);
   useEffect(() => {
     // 退出时立即交还焦点。快速重开会复用原列表，Radix 不会再次执行挂载时的聚焦。
     if (exiting) {
@@ -196,8 +231,9 @@ export function SelectContent({
         sideOffset={6}
         collisionPadding={8}
         {...props}
-        forceMount={mounted || undefined}
-        asChild={visible || mounted}
+        data-surface={surface}
+        forceMount={exiting || undefined}
+        asChild={visible || exiting}
         {...(exiting && exitInteraction)}
         onCloseAutoFocus={(event) => {
           // 动画期间用户可能已移到下一控件，卸载时不再抢焦点。
@@ -206,11 +242,12 @@ export function SelectContent({
         }}
         className={cn(
           "sw-box swell:z-50 swell:max-h-[var(--radix-select-content-available-height)] swell:min-w-[var(--radix-select-trigger-width)] swell:origin-[var(--radix-select-content-transform-origin)] swell:overflow-hidden swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:shadow-sw-raised",
+          surfaceClass(surface),
           className,
           exiting && "swell:pointer-events-none",
         )}
       >
-        {visible || mounted ? (
+        {visible || exiting ? (
           <motion.div
             ref={list}
             style={exiting ? { pointerEvents: "none" } : undefined}

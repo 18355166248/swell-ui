@@ -1,6 +1,6 @@
 import type * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ChevronRight } from "lucide-react";
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { motion, useIsPresent } from "motion/react";
 import {
   createContext,
   useContext,
@@ -10,6 +10,12 @@ import {
 } from "react";
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
+import {
+  LayerPresence,
+  surfaceClass,
+  type LayerProps,
+  type Surface,
+} from "./Layer.js";
 import { cn } from "../utils/cn.js";
 import { blockActivation, exitInteraction } from "../utils/exitInteraction.js";
 
@@ -41,11 +47,13 @@ type MenuPrimitives = Pick<
 export type ContentProps = Omit<
   ComponentProps<typeof Dropdown.Content>,
   "asChild" | "forceMount"
->;
+> &
+  LayerProps;
 export type SubContentProps = Omit<
   ComponentProps<typeof Dropdown.SubContent>,
   "asChild" | "forceMount"
->;
+> &
+  LayerProps;
 export type ItemProps = ComponentProps<typeof Dropdown.Item> & {
   variant?: "default" | "destructive";
   inset?: boolean;
@@ -118,11 +126,15 @@ export function createMenuParts(Primitive: MenuPrimitives) {
   }
 
   function Panel(
-    panelProps:
+    panelProps: { surface: Surface } & (
       | { sub?: false; content: ContentProps }
-      | { sub: true; content: SubContentProps },
+      | { sub: true; content: SubContentProps }
+    ),
   ) {
-    const { children, className, style } = panelProps.content;
+    const {
+      surface,
+      content: { children, className, style },
+    } = panelProps;
     const present = useIsPresent();
     const reduced = useMotionPreference();
     const portaled = useContext(InPortal);
@@ -130,13 +142,15 @@ export function createMenuParts(Primitive: MenuPrimitives) {
       ? { duration: 0 }
       : { ...spring, opacity: easeOut, reduceMotion: false };
     const hidden = { opacity: 0, scale: reduced ? 1 : 0.95 };
-    const surface = {
+    const shared = {
+      "data-surface": surface,
       forceMount: true as const,
       asChild: true,
       ...(!present && exitInteraction),
       style: present ? style : { ...style, pointerEvents: "none" as const },
       className: cn(
         "sw-box swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-40 swell:origin-[var(--radix-popper-transform-origin)] swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        surfaceClass(surface),
         className,
         !present && "swell:pointer-events-none",
       ),
@@ -155,7 +169,7 @@ export function createMenuParts(Primitive: MenuPrimitives) {
       <Primitive.SubContent
         collisionPadding={8}
         {...panelProps.content}
-        {...surface}
+        {...shared}
       />
     ) : (
       <Primitive.Content
@@ -163,28 +177,36 @@ export function createMenuParts(Primitive: MenuPrimitives) {
         sideOffset={4}
         collisionPadding={8}
         {...panelProps.content}
-        {...surface}
+        {...shared}
       />
     );
     // 显式 Portal 应沿用调用方的容器，默认则移出父菜单的滚动裁切区。
     return portaled ? panel : <Portal>{panel}</Portal>;
   }
 
-  function Content(props: ContentProps) {
+  function Content({
+    disableExitAnimation,
+    surface = "default",
+    ...props
+  }: ContentProps) {
     const open = useContext(Open);
     return (
-      <AnimatePresence>
-        {open && <Panel key="menu" content={props} />}
-      </AnimatePresence>
+      <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
+        <Panel surface={surface} content={props} />
+      </LayerPresence>
     );
   }
 
-  function SubContent(props: SubContentProps) {
+  function SubContent({
+    disableExitAnimation,
+    surface = "default",
+    ...props
+  }: SubContentProps) {
     const open = useContext(Open);
     return (
-      <AnimatePresence>
-        {open && <Panel key="sub" content={props} sub />}
-      </AnimatePresence>
+      <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
+        <Panel surface={surface} content={props} sub />
+      </LayerPresence>
     );
   }
 

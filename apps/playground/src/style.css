@@ -1184,3 +1184,19 @@ footer span {
   cursor: context-menu;
   user-select: none;
 }
+
+.note-surfaces,
+.note-details {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+.note-surfaces {
+  justify-items: center;
+}
+.note-history {
+  height: 116px;
+}
+.note-history .row {
+  padding: 8px 14px 8px 0;
+}

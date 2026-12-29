@@ -1,5 +1,5 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { motion, useIsPresent } from "motion/react";
 import {
   createContext,
   useContext,
@@ -10,6 +10,7 @@ import { spring, easeOut } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
 import { cn } from "../utils/cn.js";
+import { LayerPresence } from "./Layer.js";
 
 export const TooltipProvider = RadixTooltip.Provider;
 export const TooltipTrigger = RadixTooltip.Trigger;
@@ -44,16 +45,20 @@ export type TooltipContentProps = Omit<
   ComponentProps<typeof RadixTooltip.Content>,
   "asChild" | "forceMount"
 > & {
+  disableExitAnimation?: boolean;
   showArrow?: boolean;
   container?: RadixTooltip.TooltipPortalProps["container"];
 };
 
-export function TooltipContent(props: TooltipContentProps) {
+export function TooltipContent({
+  disableExitAnimation,
+  ...props
+}: TooltipContentProps) {
   const open = useContext(OpenContext);
   return (
-    <AnimatePresence>
-      {open && <TooltipPanel key="tooltip" {...props} />}
-    </AnimatePresence>
+    <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
+      <TooltipPanel {...props} />
+    </LayerPresence>
   );
 }
 

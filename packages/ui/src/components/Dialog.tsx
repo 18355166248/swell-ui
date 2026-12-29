@@ -1,50 +1,16 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { useComposedRefs } from "motion/react";
-import { useState, useRef, useContext, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import {
   DialogPanel,
-  OpenContext,
-  TriggerContext,
+  createDialogRoot,
   type DialogContentProps,
 } from "./DialogPanel.js";
 import { Button } from "./Button.js";
 import { cn } from "../utils/cn.js";
 
 export type DialogProps = RadixDialog.DialogProps;
-export function Dialog({
-  open,
-  defaultOpen = false,
-  onOpenChange,
-  children,
-  ...props
-}: DialogProps) {
-  const [internal, setInternal] = useState(defaultOpen);
-  const visible = open ?? internal;
-  const trigger = useRef<HTMLButtonElement>(null);
-  return (
-    <RadixDialog.Root
-      {...props}
-      open={visible}
-      onOpenChange={(next) => {
-        if (open === undefined) setInternal(next);
-        onOpenChange?.(next);
-      }}
-    >
-      <TriggerContext.Provider value={trigger}>
-        <OpenContext.Provider value={visible}>{children}</OpenContext.Provider>
-      </TriggerContext.Provider>
-    </RadixDialog.Root>
-  );
-}
-
-export function DialogTrigger({
-  ref,
-  ...props
-}: ComponentProps<typeof RadixDialog.Trigger>) {
-  const trigger = useContext(TriggerContext);
-  const triggerRef = useComposedRefs(ref, trigger);
-  return <RadixDialog.Trigger {...props} ref={triggerRef} />;
-}
+export const { Root: Dialog, Trigger: DialogTrigger } =
+  createDialogRoot(RadixDialog);
 export const DialogClose = RadixDialog.Close;
 
 export type { DialogContentProps } from "./DialogPanel.js";

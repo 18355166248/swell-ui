@@ -40,6 +40,12 @@ import {
   UploadDemo,
 } from "./ButtonExamples.js";
 import { ButtonMaterials } from "./ButtonMaterials.js";
+import {
+  NoteFields,
+  NoteHistory,
+  NotePopover,
+  NoteAlert,
+} from "./NoteExamples.js";
 import { Landscape, Prism } from "./Artwork.js";
 
 import {
@@ -222,7 +228,7 @@ function DialogDemo({
           <ArrowUpRight />
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton>
+      <DialogContent showCloseButton surface="glass">
         <DialogHeader>
           <DialogTitle>弹簧动效代码</DialogTitle>
           <DialogDescription>将当前弹簧参数应用到进场动画。</DialogDescription>
@@ -428,6 +434,31 @@ export function Gallery({
       groups: ["cards"],
       content: <InteractiveDemo />,
       theme: "compact",
+    },
+    {
+      name: "Popover · Glass",
+      hint: "选择材质，再点按钮查看笔记详情",
+      groups: ["feedback", "cards"],
+      content: <NotePopover />,
+      theme: "glass",
+    },
+    {
+      name: "Scroll Area + Badge + Separator",
+      hint: "滚动浏览版本，点击箭头回到最新记录",
+      groups: ["controls", "cards"],
+      content: <NoteHistory />,
+    },
+    {
+      name: "Textarea + Radio Group",
+      hint: "切换可见范围，清空摘要后尝试保存",
+      groups: ["forms"],
+      content: <NoteFields />,
+    },
+    {
+      name: "Alert Dialog",
+      hint: "确认移动到废纸篓，或取消并保留",
+      groups: ["feedback"],
+      content: <NoteAlert />,
     },
     {
       name: "Input",

@@ -39,6 +39,41 @@ export function App() {
 - `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。共用的 `SwellMotionProps` 包含 `initial`、`animate`、`exit`、`whileHover`、`whileTap`、`layout`、`onTap` 和 `transition`。`transition.ease` 可传 `"easeOut"` 等标准缓动名或四个数字组成的贝塞尔曲线参数。
 - 内部 Tailwind 工具类使用 `swell:` 前缀。宿主通过 `className` 传入自己的工具类即可覆盖默认布局。
 
+## 笔记界面与保活路由
+
+`DialogContent`、`DrawerContent`、`SelectContent`、`DropdownMenuContent`、`ContextMenuContent`、`PopoverContent` 和 `AlertDialogContent` 支持 `surface="default" | "frosted" | "glass"`。默认沿用实色，磨砂底色更厚，玻璃保留更多背景色。菜单的子菜单可单独指定材质。系统要求降低透明度时使用实色底。
+
+路由保活时，用同一次渲染关闭浮层并设置 `disableExitAnimation`。正常关闭保留动效，路由失活会立即卸载浮层和遮罩，也能打断已经开始的退场。上面的七种浮层以及 `TooltipContent` 都支持此选项。该选项仅控制退场，宿主仍负责更新 `open`。
+
+```tsx
+<Popover open={active && open} onOpenChange={setOpen}>
+  <PopoverTrigger asChild>
+    <Button size="xs">查看笔记</Button>
+  </PopoverTrigger>
+  <PopoverContent
+    aria-label="笔记"
+    surface="glass"
+    disableExitAnimation={!active}
+  >
+    <ScrollArea style={{ height: 240 }} viewportRef={viewportRef}>
+      {notes}
+    </ScrollArea>
+    <PopoverClose>关闭</PopoverClose>
+  </PopoverContent>
+</Popover>
+```
+
+- `ScrollArea` 需要可确定的高度。根节点使用 `ref`，虚拟列表、阅读位置和 `onScroll` 对应可滚动的 `viewportRef`。
+- `AlertDialogContent` 自带 Portal 和遮罩。自定义时在 `AlertDialogPortal` 内并列放置 `AlertDialogOverlay` 和 `AlertDialogContent`。提供标题、描述和 `AlertDialogCancel`，打开时默认聚焦取消操作。
+- `Textarea` 的 `ref` 指向原生文本域，`error` 控制错误态。使用 `RadioGroup` 和 `RadioGroupItem` 组合单选，`Badge` 展示状态，`Separator` 支持水平或垂直方向。
+- `Button`、`Input`、`SelectTrigger` 均支持 `size="xs"` 和 `data-size`。扁平 `Select options={...}` 直接透传 `size`、`surface` 和 `disableExitAnimation`。按钮优先采用显式的 `aria-busy`，`loading` 仍会禁用点击。
+
+| 根节点               | 内部插槽                                                                          |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `.sw-button`         | `.sw-button-content`、`.sw-start-icon`、`.sw-button-label`、`.sw-button-feedback` |
+| `.sw-input`          | `.sw-input-prefix`、`.sw-input-field`、`.sw-input-clear`、`.sw-input-suffix`      |
+| `.sw-select-trigger` | `.sw-select-value`、`.sw-select-icon`                                             |
+
 ## 按钮材质
 
 打开 Playground 的 `/#button-materials`，切换顶部四种材质可同步预览 12 个样例和下方的按钮场景。点样例查看并复制写法。保存、收藏和对齐方式会保留自身状态，其余示例只演示交互，不执行实际业务操作。旧入口 `/#glass-button` 保持独立的同帧对照。

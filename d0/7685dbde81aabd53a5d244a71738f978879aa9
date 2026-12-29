@@ -1,0 +1,107 @@
+packages/ui/tests/consumer.mjs
+  s_8cffc400aed467::t_03008effb7769e 95,185
+  s_8cffc400aed467::t_20717fb6431c08 182
+  s_8cffc400aed467::t_bc5a0a78b0aa8e 64,67-69,96-102,183-184
+packages/ui/src/tokens/theme.css
+  s_8cffc400aed467::t_0047afad8b4e13 190-192,206-215
+  s_8cffc400aed467::t_6deb0a4b893301 167-168
+  s_8cffc400aed467::t_4bc9edf5a4aa4c 111-115,120,123-126,129-131,151,163-166,169-182,184-189,193-198,200-205,216-297,311-333,338,366
+  s_8cffc400aed467::t_f379ffa0521ec5 183,199
+  s_8cffc400aed467::t_309186f9b8f8ef 334-337
+  s_8cffc400aed467::t_7350cf039b1c36 365
+  s_8cffc400aed467::t_694ab2d1dddf40 367
+apps/playground/src/Gallery.tsx
+  s_8cffc400aed467::t_d34aa49b092a6f 36-41,340
+  s_8cffc400aed467::t_0c426f81bc82fb 337-339,341-343
+  s_8cffc400aed467::t_35a700c23a87ac 42
+  s_8cffc400aed467::t_6f18132c57850e 344
+apps/playground/src/ButtonExamples.tsx
+  s_8cffc400aed467::t_a56af7dd19a721 5-6,9,15,21-23,26,32-38,40-45,47-48,50-52,60-64,66-72,82-84,135
+  s_8cffc400aed467::t_90ebed56bbb519 14,16-20,24-25,39,55,65,73-81,174
+  s_8cffc400aed467::t_9d79e660665467 27-31,46,49,91
+  s_8cffc400aed467::t_7b80726882d505 53-54,56-59
+  s_8cffc400aed467::t_25dd9cfe1e5c94 85-90
+  s_8cffc400aed467::t_35fd9b3b326503 92
+apps/playground/src/style.css
+  s_8cffc400aed467::t_4304a4ea96bfb2 521,541,550
+  s_8cffc400aed467::t_9481dfcc166617 543-544
+  s_8cffc400aed467::t_6516c65200f6b0 523-540,542,545-546,553,558,564,567,571,575,578,581,584,588,591,594,596,600,610,615,617,619,622,625,633,641,644
+  s_8cffc400aed467::t_9f3bdb3ab8f58f 514-518,522,547-549,556,569,602
+  s_8cffc400aed467::t_47f196696b222c 551-552
+  s_8cffc400aed467::t_0a380d1bcd1f62 554-555
+  s_8cffc400aed467::t_76b47b116f4241 557
+  s_8cffc400aed467::t_7065c7f40f2163 559-563
+  s_8cffc400aed467::t_95a213f1a3aca7 565-566
+  s_8cffc400aed467::t_5de9e01de8e591 568
+  s_8cffc400aed467::t_4f804dc33743c4 570
+  s_8cffc400aed467::t_c32b0af7c6a06e 572-574
+  s_8cffc400aed467::t_e52591a1a501b1 576-577
+  s_8cffc400aed467::t_c3a6b6a22c670a 579-580
+  s_8cffc400aed467::t_e795209e77e614 582-583
+  s_8cffc400aed467::t_ea4d19c41e4690 585-587
+  s_8cffc400aed467::t_6080c974166efd 589-590
+  s_8cffc400aed467::t_a3f15fe2546d30 592-593
+  s_8cffc400aed467::t_346f798936661e 595
+  s_8cffc400aed467::t_4adfae19eb6e88 597-599
+  s_8cffc400aed467::t_17c7e45d2ef6c2 601
+  s_8cffc400aed467::t_5cdd2ccc117cbc 603-605,607-609
+  s_8cffc400aed467::t_9865707c4b2300 611-614
+  s_8cffc400aed467::t_dda36f249c7458 616
+  s_8cffc400aed467::t_64a0a707a0fcba 618
+  s_8cffc400aed467::t_cbe8c759c75bec 620-621
+  s_8cffc400aed467::t_dd5361b8703d6f 623-624
+  s_8cffc400aed467::t_fb0eeb2037639c 626-628,630-632
+  s_8cffc400aed467::t_fafdedcf6cd03c 634-636,638-640
+  s_8cffc400aed467::t_b89cf22fa3b305 642-643
+  s_8cffc400aed467::t_7265243bd20acc 645-647
+packages/ui/src/components/GlassRefraction.tsx
+  s_8cffc400aed467::t_299a57663478c7 3,5-10,26,33,39,51-53,55-57,70-72,75-80,102-107,109-117,119-130,132-134
+  s_8cffc400aed467::t_9e6feb117752c5 45-46,58-60
+  s_984f56da5c238d::t_3dd1e85b30de47 73-74,82-83,131
+  s_8cffc400aed467::t_cd874602132bb2 1-2,4,11-25,27-32,34-38,40-44,47-50,54,61-69,81,84-101,108,118,135-139
+packages/ui/tests/components.test.tsx
+  s_8cffc400aed467::t_37008169d88a3a 55,61-63,69-75,81-86,105-108,115-122,129-132,134,136-149,185-193,217-221,503-504,511,513-521,523-524
+  s_984f56da5c238d::t_8201ca054cdd0b 56-60,64-68,76-80,87-104,109-114,123-128,133,135,150-184,505-510,512,522
+  s_8cffc400aed467::t_182e7483a9569f 232-246,262-272,284,290-299
+  s_8cffc400aed467::t_09b1d432a2b96c 10,194-216,222-231,247-261,285-289
+  s_984f56da5c238d::t_aa267960100f9f 273-283
+README.md
+  s_8cffc400aed467::t_0fadc783596db1 78-79,81
+  s_8cffc400aed467::t_9380e367e38554 76
+  s_8cffc400aed467::t_d80329bfb80f7a 42-73,80,86
+  s_8cffc400aed467::t_06ae0a5e074473 74-75
+  s_8cffc400aed467::t_59d41ac6231523 77
+  s_8cffc400aed467::t_1a885680eeb869 82-83
+packages/ui/src/components/Button.tsx
+  s_8cffc400aed467::t_da977dc5b20a7f 75-80,120,142,156-159,161-162,173,178
+  s_8cffc400aed467::t_1dd450a98233a4 81-94,160,163
+  s_8cffc400aed467::t_d8dc5e251131c0 27,50-58,63-65,98,112-114,117-119,185,188-190,196,253,267,273,277-278
+  s_984f56da5c238d::t_e83611e0387af4 4-10,115-116,164-168,195,257-262,268-272,274-276
+  s_8cffc400aed467::t_266eec22d39510 15,66,99
+packages/ui/src/index.ts
+  s_8cffc400aed467::t_182e8e1a22f2b8 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "d07685dbde81aabd53a5d244a71738f978879aa9",
+  "prompts": {},
+  "sessions": {
+    "s_8cffc400aed467": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c14f-a9d8-7842-8eea-062f1a623f94",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    },
+    "s_984f56da5c238d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c195-9bb8-7972-b635-42988eb0f57b",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

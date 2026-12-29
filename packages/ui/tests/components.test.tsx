@@ -38,6 +38,7 @@ import {
   ShimmerButton,
   SpotlightCard,
   Button,
+  ButtonGroup,
   Card,
   CopyButton,
   Dialog,
@@ -65,6 +66,95 @@ describe("Button", () => {
     rerender(<ShimmerButton loading>提交</ShimmerButton>);
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("前置图标独立反馈，忙碌优先且不会重复触发", () => {
+    const click = vi.fn();
+    function example(loading: boolean, success: boolean) {
+      return (
+        <RippleButton
+          variant="raised"
+          startIcon={<svg data-testid="upload" />}
+          loading={loading}
+          success={success}
+          onClick={click}
+        >
+          上传图片
+        </RippleButton>
+      );
+    }
+    const { rerender } = render(example(false, false));
+    const button = screen.getByRole("button", { name: "上传图片" });
+    const label = screen.getByText("上传图片");
+    expect(screen.getByTestId("upload")).toBeInTheDocument();
+    rerender(example(true, true));
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByTestId("upload")).toBeNull();
+    expect(button.querySelector(".lucide-loader-circle")).toBeInTheDocument();
+    expect(label).toBeVisible();
+    fireEvent.click(button);
+    expect(button.querySelector(".sw-ripple")).toBeNull();
+    expect(click).not.toHaveBeenCalled();
+    rerender(example(false, true));
+    expect(screen.getByText("上传图片")).toBe(label);
+    expect(label).toBeVisible();
+    expect(button.querySelector(".lucide-check")).toBeInTheDocument();
+    expect(button).toBeEnabled();
+    rerender(example(false, false));
+    expect(screen.getByTestId("upload")).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("组合内各按钮独立响应，按下状态由调用方控制", () => {
+    const click = vi.fn();
+    const ref = createRef<HTMLButtonElement>();
+    const { rerender } = render(
+      <ButtonGroup aria-label="笔记操作">
+        <Button
+          variant="clean"
+          size="icon"
+          ref={ref}
+          aria-label="置顶"
+          aria-pressed={false}
+          onClick={click}
+        />
+        <Button variant="clean" disabled onClick={click}>
+          收藏
+        </Button>
+      </ButtonGroup>,
+    );
+    const pin = screen.getByRole("button", { name: "置顶", pressed: false });
+    expect(screen.getByRole("group", { name: "笔记操作" })).toContainElement(
+      pin,
+    );
+    expect(ref.current).toBe(pin);
+    fireEvent.click(pin);
+    fireEvent.click(screen.getByRole("button", { name: "收藏" }));
+    expect(click).toHaveBeenCalledOnce();
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    rerender(
+      <ButtonGroup aria-label="笔记操作">
+        <Button variant="clean" size="icon" aria-label="置顶" aria-pressed />
+      </ButtonGroup>,
+    );
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("仅文字 CTA 附加装饰箭头，浮动按钮可提交表单", () => {
+    const { rerender } = render(<Button variant="cta">继续</Button>);
+    const button = screen.getByRole("button", { name: "继续" });
+    expect(button.querySelector(".sw-cta-arrow")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    rerender(
+      <Button variant="floating" size="icon" type="submit" aria-label="保存" />,
+    );
+    expect(button.querySelector(".sw-cta-arrow")).toBeNull();
+    expect(button).toHaveAttribute("type", "submit");
+    expect(button).toHaveAccessibleName("保存");
   });
 
   it("保留原生按钮语义并响应点击", () => {

@@ -412,6 +412,84 @@ h3 {
   height: 36px;
   stroke-width: 1.5;
 }
+.action-sample {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(100%, 244px);
+  min-width: 0;
+}
+.file-sample,
+.note-heading,
+.guide-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.file-sample {
+  font-size: 13px;
+}
+.file-sample svg,
+.note-heading svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.file-sample span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.action-sample .sample-actions {
+  gap: 12px;
+}
+.guide {
+  background: var(--sky);
+}
+.guide-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--blue);
+  opacity: 0.16;
+  pointer-events: none;
+}
+.guide .action-sample > :not(svg) {
+  position: relative;
+}
+.guide .sw-button {
+  min-width: 150px;
+}
+.guide-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--blue) 25%, transparent);
+}
+.guide-dots i[data-active="true"] {
+  width: 18px;
+  background: var(--blue);
+}
+.note-sample {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  width: min(100%, 234px);
+  gap: 14px;
+}
+.note-heading {
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+.note-heading strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-sample .row > button {
+  width: 46px;
+  height: 46px;
+  font-size: 18px;
+}
 .button-demo {
   display: grid;
   justify-items: center;
@@ -432,6 +510,8 @@ h3 {
 .save {
   min-width: 144px;
   height: 46px;
+}
+.save:not([data-variant="cta"], [data-variant="floating"]) {
   border-radius: 14px;
 }
 .save[data-variant="primary"] {
@@ -740,12 +820,10 @@ footer span {
   .grid-demos[data-category="all"] .demo {
     grid-column: span 4;
   }
-  .grid-demos[data-category="all"] .demo:nth-child(4),
-  .grid-demos[data-category="all"] .demo:nth-child(9) {
+  .grid-demos[data-category="all"] .demo.compact {
     grid-column: span 3;
   }
-  .grid-demos[data-category="all"] .demo:nth-child(5),
-  .grid-demos[data-category="all"] .demo:nth-child(7) {
+  .grid-demos[data-category="all"] .demo.wide {
     grid-column: span 5;
   }
   .copy-demo {

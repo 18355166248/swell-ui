@@ -113,6 +113,111 @@
       inset 0 2px 4px #0002,
       0 1px 1px #0001;
   }
+  .sw-button[data-variant="clean"] {
+    box-shadow: 0 1px 2px #0b162210;
+  }
+  .sw-button[data-variant="clean"]:enabled:is(:active, :focus-visible) {
+    background: var(--sw-soft);
+  }
+  .sw-button[data-variant="clean"][aria-pressed="true"] {
+    color: var(--sw-accent);
+    background: color-mix(in srgb, currentColor 12%, var(--sw-surface));
+    border-color: color-mix(in srgb, currentColor 42%, var(--sw-line));
+    z-index: 1;
+  }
+  .sw-button[data-variant="raised"] {
+    --sw-edge: color-mix(in srgb, var(--sw-accent) 74%, black);
+    background-image: linear-gradient(#ffffff24, transparent 80%);
+    box-shadow:
+      inset 0 0 0 1px #0002,
+      inset 0 2px 1px #fff5,
+      0 3px 0 var(--sw-edge),
+      0 6px 10px -3px color-mix(in srgb, var(--sw-accent) 48%, transparent);
+  }
+  .sw-button[data-variant="raised"]:enabled:active {
+    box-shadow:
+      inset 0 2px 4px #0003,
+      0 1px 0 var(--sw-edge);
+  }
+  .sw-button[data-variant="floating"],
+  .sw-button[data-variant="cta"] {
+    border-radius: 999px;
+  }
+  .sw-button[data-variant="floating"] {
+    background-image: linear-gradient(140deg, #fff2, transparent 70%);
+    box-shadow:
+      inset 0 1px 1px #fff5,
+      0 2px 4px #0002,
+      0 7px 16px -4px color-mix(in srgb, var(--sw-accent) 55%, transparent);
+  }
+  .sw-cta-arrow {
+    display: inline-grid;
+    place-items: center;
+    height: 1.85em;
+    width: 1.85em;
+    margin-inline: 0.5em -0.65em;
+    border-radius: 50%;
+    background: var(--sw-accent);
+    color: var(--sw-surface);
+  }
+  .sw-cta-arrow:dir(rtl) {
+    scale: -1 1;
+  }
+  .sw-button-group > .sw-button {
+    box-shadow: none;
+  }
+  .sw-button-group > .sw-button:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    margin-inline-start: -1px;
+  }
+  .sw-button-group > .sw-button:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .sw-button-group > .sw-button:focus-visible {
+    z-index: 2;
+  }
+  .sw-start-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 1.15em;
+    height: 1.15em;
+  }
+  .sw-inline-feedback[data-status="loading"] {
+    opacity: 1;
+    cursor: progress;
+  }
+  @media (hover: hover) {
+    .sw-button[data-variant="clean"]:enabled:hover:not([aria-pressed="true"]) {
+      background: var(--sw-soft);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sw-cta-arrow svg {
+      transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1.4);
+    }
+    .sw-button:enabled:is(:focus-visible, :active) .sw-cta-arrow svg {
+      translate: 0.18em;
+    }
+    @media (hover: hover) {
+      .sw-button:enabled:hover .sw-cta-arrow svg {
+        translate: 0.18em;
+      }
+    }
+    .sw-inline-feedback[data-status="success"] .sw-start-icon,
+    .sw-button[data-variant="clean"][aria-pressed="true"] svg {
+      animation: sw-icon-pop 320ms ease-out;
+    }
+    @supports (mask-image: linear-gradient(black, transparent)) {
+      /* 遮罩沿用文字自身颜色，可适配深浅按钮和局部主题。 */
+      .sw-inline-feedback[data-status="loading"] .sw-button-label {
+        mask-image: linear-gradient(110deg, #000b 38%, black 50%, #000b 62%);
+        mask-size: 260% 100%;
+        animation: sw-label-shine 1.45s ease-in-out infinite;
+      }
+    }
+  }
   .sw-shimmer {
     overflow: hidden;
     isolation: isolate;
@@ -304,6 +409,25 @@
     .sw-spotlight:hover::after {
       opacity: 0;
     }
+  }
+}
+@keyframes sw-icon-pop {
+  from {
+    scale: 0.7;
+  }
+  55% {
+    scale: 1.16;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes sw-label-shine {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
   }
 }
 @keyframes sw-shine {

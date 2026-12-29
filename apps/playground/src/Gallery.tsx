@@ -32,6 +32,7 @@ import {
   SpotlightCard,
   Switch,
 } from "@swell/ui";
+import { GuideDemo, NoteDemo, UploadDemo } from "./ButtonExamples.js";
 import { Landscape, Prism } from "./Artwork.js";
 
 import {
@@ -63,6 +64,10 @@ const variants = [
   "ghost",
   "danger",
   "shimmer",
+  "clean",
+  "raised",
+  "cta",
+  "floating",
 ] as const;
 function ButtonDemo() {
   const [variant, setVariant] = useState<(typeof variants)[number]>("primary");
@@ -321,16 +326,37 @@ export function Gallery({
       theme: "glass",
     },
     {
+      name: "文件上传",
+      hint: "切换示例图片，模拟上传与完成反馈",
+      groups: ["controls"],
+      content: <UploadDemo />,
+    },
+    {
+      name: "新手引导",
+      hint: "悬停或聚焦箭头按钮，点击翻页",
+      groups: ["controls"],
+      content: <GuideDemo />,
+      theme: "guide",
+    },
+    {
+      name: "笔记工具栏",
+      hint: "收藏、置顶、复制，点铅笔改标题",
+      groups: ["controls"],
+      content: <NoteDemo />,
+    },
+    {
       name: "Switch",
       hint: "按住开关，观察滑块拉伸",
       groups: ["controls", "forms"],
       content: <SwitchDemo />,
+      theme: "compact",
     },
     {
       name: "Copy Button",
       hint: "复制当前弹簧参数",
       groups: ["controls"],
       content: <CopyDemo text={snippet} />,
+      theme: "wide",
     },
     {
       name: "Dialog",
@@ -343,7 +369,7 @@ export function Gallery({
       hint: "切换边缘光束的速度",
       groups: ["cards", "motion"],
       content: <BeamDemo />,
-      theme: "beam",
+      theme: "beam wide",
     },
     {
       name: "Animated Tabs",
@@ -356,6 +382,7 @@ export function Gallery({
       hint: "悬停抬升，点击收藏",
       groups: ["cards"],
       content: <InteractiveDemo />,
+      theme: "compact",
     },
     {
       name: "Input",

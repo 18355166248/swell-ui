@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { Check, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
@@ -12,6 +12,11 @@ const buttonStyles = cva(
   {
     variants: {
       variant: {
+        clean:
+          "swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink",
+        raised: "swell:bg-sw-accent swell:text-sw-surface",
+        cta: "swell:bg-sw-primary swell:text-sw-inverse",
+        floating: "swell:bg-sw-accent swell:text-sw-surface",
         shimmer: "sw-shimmer swell:bg-sw-primary swell:text-sw-inverse",
         primary:
           "swell:bg-sw-primary swell:text-sw-inverse swell:enabled:hover:bg-sw-primary/85",
@@ -36,6 +41,8 @@ const buttonStyles = cva(
 
 export type ButtonProps = SwellElementProps<"button"> &
   VariantProps<typeof buttonStyles> & {
+    /** 提供前置图标时，加载和完成仅替换图标，按钮文字始终可见。 */
+    startIcon?: ReactNode;
     loading?: boolean;
     success?: boolean;
   };
@@ -47,6 +54,7 @@ export function Button(props: ButtonProps) {
 // 波纹须直接以按钮为定位容器，文字层的 blur 滤镜会改变绝对定位原点。
 export function ButtonSurface({
   overlay,
+  startIcon,
   variant,
   size,
   loading,
@@ -84,9 +92,16 @@ export function ButtonSurface({
   } satisfies AnimationOptions;
   const blocked = disabled || loading;
   const state = loading ? "loading" : success ? "success" : "idle";
+  const inline = Boolean(startIcon);
+  const feedback = loading ? (
+    <LoaderCircle className="swell:motion-safe:animate-sw-spin" />
+  ) : (
+    <Check />
+  );
   return (
     <motion.button
       {...props}
+      onTap={blocked ? undefined : props.onTap}
       whileHover={
         reduced
           ? undefined
@@ -103,20 +118,38 @@ export function ButtonSurface({
       aria-busy={loading || undefined}
       data-variant={variant ?? "primary"}
       data-status={state}
-      className={cn(buttonStyles({ variant, size }), className)}
+      className={cn(
+        buttonStyles({ variant, size }),
+        inline && "sw-inline-feedback",
+        className,
+      )}
     >
       {overlay}
       {/* 保留原内容参与布局和可访问名称计算，状态图标不改变按钮宽度。 */}
       <motion.span
         className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"
         initial={false}
-        animate={state === "idle" ? visible : hidden}
+        animate={inline || state === "idle" ? visible : hidden}
         transition={transition}
       >
-        {children}
+        {inline ? (
+          <>
+            <span aria-hidden="true" className="sw-start-icon">
+              {state === "idle" ? startIcon : feedback}
+            </span>
+            <span className="sw-button-label">{children}</span>
+          </>
+        ) : (
+          children
+        )}
+        {variant === "cta" && size !== "icon" && (
+          <span aria-hidden="true" className="sw-cta-arrow">
+            <ArrowRight />
+          </span>
+        )}
       </motion.span>
       <AnimatePresence initial={false} mode="popLayout">
-        {state !== "idle" && (
+        {!inline && state !== "idle" && (
           <motion.span
             key={state}
             aria-hidden="true"
@@ -126,11 +159,7 @@ export function ButtonSurface({
             exit={hidden}
             transition={transition}
           >
-            {loading ? (
-              <LoaderCircle className="swell:motion-safe:animate-sw-spin" />
-            ) : (
-              <Check />
-            )}
+            {feedback}
           </motion.span>
         )}
       </AnimatePresence>
@@ -147,4 +176,19 @@ export type ShimmerButtonProps = Omit<ButtonProps, "variant">;
 
 export function ShimmerButton(props: ShimmerButtonProps) {
   return <Button {...props} variant="shimmer" />;
+}
+
+export type ButtonGroupProps = ComponentProps<"div"> & {
+  "aria-label": string;
+};
+
+// 同组操作仍是独立按钮，保留原生 Tab 顺序和各自的禁用状态。
+export function ButtonGroup({ className, ...props }: ButtonGroupProps) {
+  return (
+    <div
+      {...props}
+      role="group"
+      className={cn("sw-button-group swell:inline-flex", className)}
+    />
+  );
 }

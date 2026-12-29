@@ -51,7 +51,7 @@ try {
     [
       "--input-type=module",
       "--eval",
-      'import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
+      'import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
     ],
     { cwd: host, stdio: "inherit" },
   );
@@ -61,7 +61,7 @@ try {
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
-    import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+    import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
 
     function Notify() {
       const {toast, dismiss} = useToast();
@@ -81,7 +81,13 @@ try {
             onClick={event => event.currentTarget.focus()}>保存</Button>
           <ShimmerButton ref={createRef<HTMLButtonElement>()} size="sm" onClick={event => event.currentTarget.focus()}>流光</ShimmerButton>
           <Switch aria-label="启用同步" defaultChecked />
-          <CopyButton text="示例" />
+          <ButtonGroup aria-label="快捷操作">
+            <Button variant="clean" aria-pressed={false}>置顶</Button>
+            <CopyButton variant="clean" text="示例" />
+          </ButtonGroup>
+          <Button variant="raised" startIcon={<svg />} loading>上传</Button>
+          <Button variant="cta">继续</Button>
+          <Button variant="floating" size="icon" aria-label="新建" />
         </Card>
         <SpotlightCard radius={180} color="#89abff" ref={createRef<HTMLDivElement>()}>
           <BorderBeam duration={6} size={100} />
@@ -160,6 +166,9 @@ try {
     "包内缺少默认 Card 的主题底色规则",
   );
   for (const selector of [
+    ".sw-button-group",
+    ".sw-cta-arrow",
+    ".sw-inline-feedback",
     ".sw-shiny-text",
     ".sw-countdown",
     ".sw-progress-shine",

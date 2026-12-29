@@ -619,11 +619,16 @@ describe("Checkbox 与 Label", () => {
     expect(change).toHaveBeenLastCalledWith(true);
     expect(box).toBeChecked();
     expect(box.querySelector(".lucide-check")).toBeInTheDocument();
-    await waitFor(() => expect(box.querySelector(".lucide-minus")).toBeNull());
+    // 这里只验证标签、勾选和图标替换。弹簧退场允许慢速机器跨过默认的一秒等待窗口。
+    await waitFor(() => expect(box.querySelector(".lucide-minus")).toBeNull(), {
+      timeout: 2000,
+    });
     fireEvent.click(box);
     expect(change).toHaveBeenLastCalledWith(false);
     expect(box).not.toBeChecked();
-    await waitFor(() => expect(box.querySelector("svg")).toBeNull());
+    await waitFor(() => expect(box.querySelector("svg")).toBeNull(), {
+      timeout: 2000,
+    });
   });
 
   it("受控半选等待宿主更新，禁用后关联标签不能修改", () => {

@@ -240,7 +240,7 @@ export function TooltipDemo() {
             快捷键
           </Button>
         </TooltipTrigger>
-        <TooltipContent showArrow className="swell:z-[70]">
+        <TooltipContent surface="frosted" showArrow className="swell:z-[70]">
           按 ⌘ K 打开命令面板
         </TooltipContent>
       </Tooltip>

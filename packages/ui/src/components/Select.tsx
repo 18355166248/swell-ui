@@ -14,7 +14,11 @@ import {
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
-import { surfaceClass, type LayerProps } from "./Layer.js";
+import {
+  surfaceClass,
+  useLayerCloseAutoFocus,
+  type LayerProps,
+} from "./Layer.js";
 import { cn } from "../utils/cn.js";
 
 const sizes = {
@@ -179,6 +183,11 @@ export function SelectContent({
   ...props
 }: SelectContentProps) {
   const { visible, mounted, setMounted, trigger } = useContext(SelectContext)!;
+  const closeAutoFocus = useLayerCloseAutoFocus(
+    visible,
+    disableExitAnimation,
+    onCloseAutoFocus,
+  );
   const reduced = useMotionPreference();
   const transition = reduced
     ? { duration: 0 }
@@ -235,11 +244,7 @@ export function SelectContent({
         forceMount={exiting || undefined}
         asChild={visible || exiting}
         {...(exiting && exitInteraction)}
-        onCloseAutoFocus={(event) => {
-          // 动画期间用户可能已移到下一控件，卸载时不再抢焦点。
-          if (onCloseAutoFocus) onCloseAutoFocus(event);
-          else if (exiting) event.preventDefault();
-        }}
+        onCloseAutoFocus={(event) => closeAutoFocus(event, exiting)}
         className={cn(
           "sw-box swell:z-50 swell:max-h-[var(--radix-select-content-available-height)] swell:min-w-[var(--radix-select-trigger-width)] swell:origin-[var(--radix-select-content-transform-origin)] swell:overflow-hidden swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:shadow-sw-raised",
           surfaceClass(surface),

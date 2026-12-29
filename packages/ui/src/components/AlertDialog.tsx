@@ -114,6 +114,7 @@ export function AlertDialogCancel({
   return (
     <Primitive.Cancel
       {...props}
+      data-swell-slot="alert-dialog-cancel"
       asChild={asChild}
       className={cn(
         !asChild &&

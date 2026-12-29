@@ -233,7 +233,7 @@ try {
         </Drawer>
         <Progress value={25} shimmer />
         <Progress indeterminate />
-        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent disableExitAnimation side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
+        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent surface="glass" disableExitAnimation side="right" showArrow className="swell:z-[70]">说明</TooltipContent></Tooltip></TooltipProvider>
         <BlurText by="word">Swell UI</BlurText>
         <ShinyText duration={3}>高光</ShinyText>
         <RippleButton {...press} loading={false} success variant="secondary" ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>波纹</RippleButton>

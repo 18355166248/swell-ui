@@ -12,6 +12,7 @@ import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import {
   LayerPresence,
+  useLayerCloseAutoFocus,
   surfaceClass,
   type LayerProps,
   type Surface,
@@ -190,9 +191,17 @@ export function createMenuParts(Primitive: MenuPrimitives) {
     ...props
   }: ContentProps) {
     const open = useContext(Open);
+    const closeAutoFocus = useLayerCloseAutoFocus(
+      open,
+      disableExitAnimation,
+      props.onCloseAutoFocus,
+    );
     return (
       <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-        <Panel surface={surface} content={props} />
+        <Panel
+          surface={surface}
+          content={{ ...props, onCloseAutoFocus: closeAutoFocus }}
+        />
       </LayerPresence>
     );
   }

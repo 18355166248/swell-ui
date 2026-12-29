@@ -6,7 +6,6 @@ import {
   createContext,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
@@ -16,7 +15,13 @@ import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
 import { cn } from "../utils/cn.js";
-import { LayerPresence, surfaceClass, type LayerProps } from "./Layer.js";
+import {
+  LayerPresence,
+  surfaceClass,
+  useLayerCloseAutoFocus,
+  useReopenFocus,
+  type LayerProps,
+} from "./Layer.js";
 
 const TriggerContext =
   createContext<RefObject<HTMLButtonElement | null> | null>(null);
@@ -90,14 +95,26 @@ type PanelProps = DialogContentProps & {
 
 export function DialogPanel({ disableExitAnimation, ...props }: PanelProps) {
   const open = useContext(OpenContext);
+  const closeAutoFocus = useLayerCloseAutoFocus(
+    open,
+    disableExitAnimation,
+    props.onCloseAutoFocus,
+  );
   return (
     <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-      <PanelPortal {...props} />
+      <PanelPortal {...props} closeAutoFocus={closeAutoFocus} />
     </LayerPresence>
   );
 }
 
+function cancelButton(node: HTMLDivElement) {
+  return node.getAttribute("role") === "alertdialog"
+    ? node.querySelector<HTMLElement>('[data-swell-slot="alert-dialog-cancel"]')
+    : null;
+}
+
 function PanelPortal({
+  closeAutoFocus,
   primitive: Primitive = RadixDialog,
   inPortal,
   surface = "default",
@@ -109,22 +126,13 @@ function PanelPortal({
   className,
   children,
   ...props
-}: PanelProps) {
+}: PanelProps & { closeAutoFocus: ReturnType<typeof useLayerCloseAutoFocus> }) {
   // AnimatePresence 保留上一次的 props，退场状态须从内部读取。
   const present = useIsPresent();
   const trigger = useContext(TriggerContext);
   const panel = useRef<HTMLDivElement>(null);
   const panelRef = useComposedRefs(ref, panel);
-  const wasPresent = useRef(present);
-  useLayoutEffect(() => {
-    // 取消退场会复用 Radix FocusScope，不会再触发挂载聚焦。解除 inert 后在绘制前收回焦点。
-    const reopening = present && !wasPresent.current;
-    wasPresent.current = present;
-    const node = panel.current;
-    if (reopening && node && !node.contains(node.ownerDocument.activeElement)) {
-      node.focus({ preventScroll: true });
-    }
-  }, [present]);
+  useReopenFocus(present, panel, cancelButton);
   useEffect(() => {
     if (present || !panel.current) return;
     const doc = panel.current.ownerDocument;
@@ -152,10 +160,7 @@ function PanelPortal({
       ref={panelRef}
       style={present ? props.style : { ...props.style, pointerEvents: "none" }}
       {...(!present && exitInteraction)}
-      onCloseAutoFocus={(event) => {
-        if (onCloseAutoFocus) onCloseAutoFocus(event);
-        else if (!present) event.preventDefault();
-      }}
+      onCloseAutoFocus={(event) => closeAutoFocus(event, !present)}
       data-side={side}
       data-surface={surface}
       className={cn(

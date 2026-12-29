@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   AlertDialog,
+  AlertDialogTrigger,
   AlertDialogContent,
   AlertDialogTitle,
   AlertDialogDescription,
@@ -23,10 +24,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogDescription,
   DialogTitle,
   Drawer,
+  DrawerTrigger,
   DrawerContent,
   DropdownMenu,
   DropdownMenuContent,
@@ -110,6 +113,7 @@ it("紧凑控件保留插槽，显式 aria-busy 覆盖 loading 但不解除禁�
 const layers = {
   Dialog: (open: boolean, skip: boolean) => (
     <Dialog open={open}>
+      <DialogTrigger>打开</DialogTrigger>
       <DialogContent surface="glass" disableExitAnimation={skip}>
         <DialogTitle>确认</DialogTitle>
         <DialogDescription>详情</DialogDescription>
@@ -118,6 +122,7 @@ const layers = {
   ),
   Drawer: (open: boolean, skip: boolean) => (
     <Drawer open={open}>
+      <DrawerTrigger>打开</DrawerTrigger>
       <DrawerContent surface="glass" disableExitAnimation={skip}>
         <DialogTitle>抽屉</DialogTitle>
         <DialogDescription>详情</DialogDescription>
@@ -126,6 +131,7 @@ const layers = {
   ),
   AlertDialog: (open: boolean, skip: boolean) => (
     <AlertDialog open={open}>
+      <AlertDialogTrigger>打开</AlertDialogTrigger>
       <AlertDialogContent surface="glass" disableExitAnimation={skip}>
         <AlertDialogTitle>确认</AlertDialogTitle>
         <AlertDialogDescription>详情</AlertDialogDescription>
@@ -163,7 +169,7 @@ const layers = {
   ),
   ContextMenu: (open: boolean, skip: boolean) => (
     <ContextMenu open={open}>
-      <ContextMenuTrigger>打开</ContextMenuTrigger>
+      <ContextMenuTrigger tabIndex={0}>打开</ContextMenuTrigger>
       <ContextMenuContent surface="glass" disableExitAnimation={skip}>
         <ContextMenuItem>菜单</ContextMenuItem>
       </ContextMenuContent>
@@ -173,28 +179,39 @@ const layers = {
     <TooltipProvider>
       <Tooltip open={open}>
         <TooltipTrigger>打开</TooltipTrigger>
-        <TooltipContent disableExitAnimation={skip}>详情</TooltipContent>
+        <TooltipContent surface="glass" disableExitAnimation={skip}>
+          详情
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   ),
 };
 it.each(Object.entries(layers))(
   "%s 失活当帧卸载浮层，清理遮罩及指针锁，复用路由可再次打开",
-  async (name, view) => {
-    const { rerender } = render(view(true, false));
-    const selector = name === "Tooltip" ? '[role="tooltip"]' : ".sw-layer";
+  async (_, view) => {
+    const route = (open: boolean, skip: boolean) => (
+      <>
+        {view(open, skip)}
+        <button>新路由</button>
+      </>
+    );
+    const { rerender, container } = render(route(false, false));
+    const trigger = container.querySelector<HTMLElement>("button,[tabindex]")!;
+    act(() => trigger.focus());
+    rerender(route(true, false));
+    const selector = ".sw-layer";
     await waitFor(() =>
       expect(document.querySelector(selector)).toBeInTheDocument(),
     );
     const panel = document.querySelector(selector)!;
-    if (name !== "Tooltip") {
-      expect(panel).toHaveClass(
-        "swell:backdrop-blur-xl",
-        "swell:backdrop-saturate-180",
-      );
-      expect(panel).toHaveAttribute("data-surface", "glass");
-    }
-    rerender(view(false, true));
+    expect(panel).toHaveClass(
+      "swell:backdrop-blur-xl",
+      "swell:backdrop-saturate-180",
+    );
+    expect(panel).toHaveAttribute("data-surface", "glass");
+    rerender(route(false, true));
+    const next = screen.getByText("新路由");
+    act(() => next.focus());
     expect(panel).not.toBeInTheDocument();
     expect(
       document.querySelector(
@@ -202,12 +219,138 @@ it.each(Object.entries(layers))(
       ),
     ).toBeNull();
     expect(document.body.style.pointerEvents).not.toBe("none");
-    rerender(view(false, false));
+    // 关闭后可立即清除失活标志。等待 Radix 延迟恢复的宏任务与下一帧。
+    rerender(route(false, false));
     expect(document.querySelector(selector)).toBeNull();
-    rerender(view(true, false));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise(requestAnimationFrame);
+    });
+    expect(next).toHaveFocus();
+    rerender(route(true, false));
     expect(document.querySelector(selector)).toBeInTheDocument();
   },
 );
+
+it.each([false, true])(
+  "Popover modal=%s 两帧内重开后聚焦首个可用控件，空面板回退容器",
+  async (modal) => {
+    const ref = createRef<HTMLDivElement>();
+    const view = (open: boolean, empty = false) => (
+      <Popover open={open} modal={modal}>
+        <PopoverTrigger>打开</PopoverTrigger>
+        <PopoverContent ref={ref} aria-label="工具">
+          <button disabled>不可用</button>
+          {!empty && <input aria-label="搜索" />}
+        </PopoverContent>
+      </Popover>
+    );
+    const { rerender } = render(view(true));
+    const panel = await screen.findByRole("dialog");
+    await waitFor(() => expect(panel.style.transform).toBe("none"));
+    for (const empty of [false, true]) {
+      rerender(view(false));
+      expect(panel).toHaveAttribute("inert");
+      // JSDOM 不会像浏览器一样自动移出 inert 子树的焦点。
+      act(() => {
+        (document.activeElement as HTMLElement)?.blur();
+      });
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+      });
+      rerender(view(true, empty));
+      expect(ref.current).toBe(panel);
+      expect(panel).not.toHaveAttribute("inert");
+      expect(empty ? panel : screen.getByRole("textbox")).toHaveFocus();
+    }
+  },
+);
+
+it("AlertDialog 取消退场时优先聚焦取消按钮，缺失时退回面板", async () => {
+  const view = (open: boolean, cancel = true) => (
+    <AlertDialog open={open}>
+      <AlertDialogTrigger>打开</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>确认</AlertDialogTitle>
+        <AlertDialogDescription>移除记录</AlertDialogDescription>
+        <AlertDialogAction>删除</AlertDialogAction>
+        {cancel && (
+          <AlertDialogCancel asChild>
+            <Button>取消</Button>
+          </AlertDialogCancel>
+        )}
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  const { rerender } = render(view(true));
+  const panel = await screen.findByRole("alertdialog");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "取消" })).toHaveFocus(),
+  );
+  for (const cancel of [true, false]) {
+    rerender(view(false));
+    expect(panel).toHaveAttribute("inert");
+    rerender(view(true, cancel));
+    expect(screen.getByRole("alertdialog")).toBe(panel);
+    expect(
+      cancel ? screen.getByRole("button", { name: "取消" }) : panel,
+    ).toHaveFocus();
+  }
+});
+
+it.each([true, false])(
+  "关闭当帧提供显式 onCloseAutoFocus 时由宿主决定是否阻止恢复 %s",
+  async (prevent) => {
+    const handler = vi.fn((event: Event) => {
+      if (prevent) event.preventDefault();
+    });
+    const view = (open: boolean) => (
+      <>
+        <Popover open={open}>
+          <PopoverTrigger>打开</PopoverTrigger>
+          <PopoverContent
+            aria-label="编辑"
+            disableExitAnimation={!open}
+            onCloseAutoFocus={open ? undefined : handler}
+          >
+            <button>内容</button>
+          </PopoverContent>
+        </Popover>
+        <button>新路由</button>
+      </>
+    );
+    const { rerender } = render(view(true));
+    await screen.findByRole("dialog");
+    rerender(view(false));
+    const next = screen.getByText("新路由");
+    next.focus();
+    await waitFor(() => expect(handler).toHaveBeenCalledOnce());
+    expect(prevent ? next : screen.getByText("打开")).toHaveFocus();
+  },
+);
+
+it("立即卸载后同步重挂 Popover，旧面板的延迟回调不影响新焦点", async () => {
+  const view = (open: boolean) => (
+    <Popover open={open}>
+      <PopoverTrigger>打开</PopoverTrigger>
+      <PopoverContent aria-label="编辑" disableExitAnimation={!open}>
+        <input aria-label="摘要" />
+      </PopoverContent>
+    </Popover>
+  );
+  const { rerender } = render(view(true));
+  const previous = await screen.findByRole("textbox");
+  rerender(view(false));
+  rerender(view(true));
+  const next = screen.getByRole("textbox");
+  expect(next).not.toBe(previous);
+  expect(next).toHaveFocus();
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(next).toHaveFocus();
+});
 
 it("Select 跳过退场后保留原生表单值和选中项文案", async () => {
   const view = (open: boolean) => (
@@ -277,7 +420,9 @@ it("显式 AlertDialogPortal 只挂一层遮罩，默认聚焦取消，退场时
   expect(container).not.toContainElement(panel);
   expect(panel).not.toHaveClass("sw-layer");
   expect(screen.getByTestId("scrim")).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByText("取消")).toHaveFocus());
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "取消" })).toHaveFocus(),
+  );
   const confirm = screen.getByText("确认");
   fireEvent.click(confirm);
   expect(panel).toHaveAttribute("inert");

@@ -41,9 +41,9 @@ export function App() {
 
 ## 笔记界面与保活路由
 
-`DialogContent`、`DrawerContent`、`SelectContent`、`DropdownMenuContent`、`ContextMenuContent`、`PopoverContent` 和 `AlertDialogContent` 支持 `surface="default" | "frosted" | "glass"`。默认沿用实色，磨砂底色更厚，玻璃保留更多背景色。菜单的子菜单可单独指定材质。系统要求降低透明度时使用实色底。
+`DialogContent`、`DrawerContent`、`SelectContent`、`DropdownMenuContent`、`ContextMenuContent`、`PopoverContent`、`AlertDialogContent` 和 `TooltipContent` 支持 `surface="default" | "frosted" | "glass"`。默认沿用实色，磨砂底色更厚，玻璃保留更多背景色。菜单的子菜单可单独指定材质。系统要求降低透明度时使用实色底。
 
-路由保活时，用同一次渲染关闭浮层并设置 `disableExitAnimation`。正常关闭保留动效，路由失活会立即卸载浮层和遮罩，也能打断已经开始的退场。上面的七种浮层以及 `TooltipContent` 都支持此选项。该选项仅控制退场，宿主仍负责更新 `open`。
+路由保活时，用同一次渲染关闭浮层并设置 `disableExitAnimation`。正常关闭保留动效，路由失活会立即卸载浮层和遮罩，也能打断已经开始的退场。上述八种浮层都支持此选项。失活时默认阻止旧浮层延迟恢复焦点。若显式提供 `onCloseAutoFocus`，由宿主调用 `event.preventDefault()` 阻止自动恢复。该选项仅控制退场，宿主仍负责更新 `open`。
 
 ```tsx
 <Popover open={active && open} onOpenChange={setOpen}>

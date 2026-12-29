@@ -1,6 +1,18 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverClose,
   Button,
   DropdownMenu,
   DropdownMenuTrigger,
@@ -105,4 +117,45 @@ function Activation() {
     </SwellMotionProvider>
   );
 }
-createRoot(document.getElementById("root")!).render(<Activation />);
+function FocusCase({ kind }: { kind: string }) {
+  const [open, setOpen] = useState(false);
+  const [inactive, setInactive] = useState(false);
+  function leave() {
+    // 模拟路由提交后立刻将焦点移到新页面，保留旧触发器。
+    flushSync(() => {
+      setInactive(true);
+      setOpen(false);
+    });
+    document.getElementById("next")!.focus();
+  }
+  return (
+    <SwellMotionProvider>
+      {kind === "alert" ? (
+        <AlertDialog open={open} onOpenChange={setOpen}>
+          <AlertDialogTrigger id="trigger">打开</AlertDialogTrigger>
+          <AlertDialogContent disableExitAnimation={inactive}>
+            <AlertDialogTitle>删除</AlertDialogTitle>
+            <AlertDialogDescription>是否继续？</AlertDialogDescription>
+            <AlertDialogAction>确认</AlertDialogAction>
+            <AlertDialogCancel id="target">取消</AlertDialogCancel>
+            <button onClick={leave}>切换路由</button>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : (
+        <Popover modal={kind === "modal"} open={open} onOpenChange={setOpen}>
+          <PopoverTrigger id="trigger">打开</PopoverTrigger>
+          <PopoverContent aria-label="笔记" disableExitAnimation={inactive}>
+            <button disabled>不可用</button>
+            <PopoverClose id="target">关闭</PopoverClose>
+            <button onClick={leave}>切换路由</button>
+          </PopoverContent>
+        </Popover>
+      )}
+      <button id="next">新路由</button>
+    </SwellMotionProvider>
+  );
+}
+const focus = new URLSearchParams(location.search).get("focus");
+createRoot(document.getElementById("root")!).render(
+  focus ? <FocusCase kind={focus} /> : <Activation />,
+);

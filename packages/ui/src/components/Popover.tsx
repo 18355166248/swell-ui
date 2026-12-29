@@ -1,8 +1,10 @@
+import { getTabbableCandidates, isVisible } from "@radix-ui/utils/dom";
 import * as Primitive from "@radix-ui/react-popover";
-import { motion, useIsPresent } from "motion/react";
+import { motion, useIsPresent, useComposedRefs } from "motion/react";
 import {
   createContext,
   useContext,
+  useRef,
   useState,
   type ComponentProps,
 } from "react";
@@ -10,7 +12,13 @@ import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
-import { LayerPresence, surfaceClass, type LayerProps } from "./Layer.js";
+import {
+  LayerPresence,
+  surfaceClass,
+  useLayerCloseAutoFocus,
+  useReopenFocus,
+  type LayerProps,
+} from "./Layer.js";
 
 export const PopoverTrigger = Primitive.Trigger;
 export const PopoverAnchor = Primitive.Anchor;
@@ -53,14 +61,26 @@ export function PopoverContent({
   ...props
 }: PopoverContentProps) {
   const open = useContext(Open);
+  const closeAutoFocus = useLayerCloseAutoFocus(
+    open,
+    disableExitAnimation,
+    props.onCloseAutoFocus,
+  );
   return (
     <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-      <Panel {...props} />
+      <Panel {...props} onCloseAutoFocus={closeAutoFocus} />
     </LayerPresence>
   );
 }
 
+function firstFocusable(node: HTMLDivElement) {
+  return getTabbableCandidates(node).find(
+    (item) => !item.closest("[inert]") && isVisible(item),
+  );
+}
+
 function Panel({
+  ref,
   container,
   surface = "default",
   children,
@@ -69,6 +89,9 @@ function Panel({
   ...props
 }: PopoverContentProps) {
   const present = useIsPresent();
+  const panel = useRef<HTMLDivElement>(null);
+  const panelRef = useComposedRefs(ref, panel);
+  useReopenFocus(present, panel, firstFocusable);
   const reduced = useMotionPreference();
   const transition = reduced
     ? { duration: 0 }
@@ -79,7 +102,9 @@ function Panel({
       <Primitive.Content
         sideOffset={6}
         collisionPadding={8}
+        tabIndex={-1}
         {...props}
+        ref={panelRef}
         asChild
         {...(!present && exitInteraction)}
         style={present ? style : { ...style, pointerEvents: "none" }}

@@ -791,6 +791,119 @@ describe("Radix 浮层", () => {
     },
   );
 
+  it.each([
+    ["DropdownMenuTrigger", "disabled"],
+    ["DropdownMenuTrigger", "loading"],
+    ["TooltipTrigger", "disabled"],
+    ["TooltipTrigger", "loading"],
+  ] as const)(
+    "%s 在外层时，聚焦后切为 %s 不可展开或选中菜单",
+    async (outer, state) => {
+      const change = vi.fn();
+      const select = vi.fn();
+      const ancestor = vi.fn();
+      const example = (blocked: boolean) => {
+        const button = (
+          <Button
+            asChild
+            disabled={blocked && state === "disabled"}
+            loading={blocked && state === "loading"}
+          >
+            <a href="#note">操作</a>
+          </Button>
+        );
+        return (
+          <div onKeyDown={ancestor}>
+            <TooltipProvider>
+              <Tooltip>
+                <DropdownMenu onOpenChange={change}>
+                  {outer === "DropdownMenuTrigger" ? (
+                    <DropdownMenuTrigger asChild>
+                      <TooltipTrigger asChild>{button}</TooltipTrigger>
+                    </DropdownMenuTrigger>
+                  ) : (
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        {button}
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                  )}
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={select}>归档</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        );
+      };
+      const { rerender } = render(example(false));
+      const link = screen.getByRole("link");
+      act(() => link.focus());
+      rerender(example(true));
+      expect(link).toHaveFocus();
+      expect(link).toHaveAttribute("aria-disabled", "true");
+      const allowed = fireEvent.keyDown(link, { key: "ArrowDown" });
+      fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+      expect(change).not.toHaveBeenCalled();
+      expect(select).not.toHaveBeenCalled();
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(allowed).toBe(false);
+      expect(ancestor).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(link, { key: "Tab" })).toBe(true);
+      expect(ancestor).toHaveBeenCalledOnce();
+      rerender(example(false));
+      fireEvent.keyDown(link, { key: "ArrowDown" });
+      expect(change).toHaveBeenCalledExactlyOnceWith(true);
+      const item = await screen.findByRole("menuitem");
+      await waitFor(() => expect(item).toHaveFocus());
+      fireEvent.keyDown(item, { key: "Enter" });
+      expect(select).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("菜单触发器按最终节点的禁用状态拦截键盘、指针和右键", () => {
+    installPointerEvent();
+    const change = vi.fn();
+    const trigger = vi.fn();
+    render(
+      <>
+        <DropdownMenu onOpenChange={change}>
+          <DropdownMenuTrigger
+            asChild
+            onPointerDown={trigger}
+            onKeyDown={trigger}
+          >
+            <a href="#note" aria-disabled="true">
+              下拉
+            </a>
+          </DropdownMenuTrigger>
+        </DropdownMenu>
+        <ContextMenu onOpenChange={change}>
+          <ContextMenuTrigger
+            asChild
+            onPointerDown={trigger}
+            onContextMenu={trigger}
+          >
+            <button disabled>右键</button>
+          </ContextMenuTrigger>
+        </ContextMenu>
+      </>,
+    );
+    const link = screen.getByRole("link");
+    for (const key of ["ArrowDown", "Enter", " ", "Spacebar"]) {
+      expect(fireEvent.keyDown(link, { key })).toBe(false);
+    }
+    expect(
+      fireEvent.pointerDown(link, { button: 0, pointerType: "mouse" }),
+    ).toBe(false);
+    const button = screen.getByRole("button");
+    expect(fireEvent.pointerDown(button, { pointerType: "touch" })).toBe(false);
+    expect(fireEvent.contextMenu(button)).toBe(false);
+    expect(trigger).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it.each(["disabled", "loading"] as const)(
     "asChild 从可用切到 %s 后，保留焦点也无法触发手势或两种菜单",
     async (state) => {
@@ -871,11 +984,11 @@ describe("Radix 浮层", () => {
       expect(change).not.toHaveBeenCalled();
       expect(child).not.toHaveBeenCalled();
       expect(tap).not.toHaveBeenCalled();
-      // 非激活键仍需经过子元素并保留浏览器默认行为，方向键也不能打开禁用菜单。
+      // ArrowDown 是下拉菜单的展开键，其他导航键保留浏览器默认行为。
+      expect(fireEvent.keyDown(link, { key: "ArrowDown" })).toBe(false);
       for (const key of [
         "Tab",
         "Escape",
-        "ArrowDown",
         "ArrowUp",
         "ArrowLeft",
         "ArrowRight",

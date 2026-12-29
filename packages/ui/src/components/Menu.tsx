@@ -6,11 +6,25 @@ import {
   useContext,
   useState,
   type ComponentProps,
+  type SyntheticEvent,
 } from "react";
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
-import { exitInteraction } from "../utils/exitInteraction.js";
+import { blockActivation, exitInteraction } from "../utils/exitInteraction.js";
+
+// 多层 asChild 的直接子组件未必有禁用属性，触发时以最终 DOM 节点为准。
+export function blockDisabledMenuTrigger(event: SyntheticEvent<HTMLElement>) {
+  const target = event.currentTarget;
+  if (
+    target.getAttribute("aria-disabled") === "true" ||
+    ("disabled" in target && target.disabled === true)
+  ) {
+    blockActivation(event);
+    return true;
+  }
+  return false;
+}
 
 type MenuPrimitives = Pick<
   typeof Dropdown,

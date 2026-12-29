@@ -77,7 +77,15 @@ try {
       onClick: event => event.currentTarget.focus(),
       onContextMenu: event => event.currentTarget.dataset.menu,
     };
-    const inferred: ComponentProps<typeof Button> = {asChild: true, ref: anchorRef};
+    const inferred: ComponentProps<typeof Button> = {
+      asChild: true,
+      ref: anchorRef,
+      onClick: event => event.currentTarget.focus(),
+      onPointerDown: event => event.currentTarget.setPointerCapture(event.pointerId),
+    };
+    const native: ComponentProps<typeof Button> = {
+      onClick: event => event.currentTarget.disabled,
+    };
     const anchor: ButtonProps<HTMLAnchorElement> = {
       asChild: true,
       ref: anchorRef,
@@ -122,6 +130,11 @@ try {
           onChange={event => event.currentTarget.value.toUpperCase()} />
         <Select aria-label="预设" ref={createRef<HTMLButtonElement>()} options={[{value:"spring",label:"弹簧"}]} onValueChange={value => value.toUpperCase()} />
         <Button {...slotted}><a href="#demo">插槽</a></Button>
+        <Button {...inferred}><a href="#demo">提取插槽属性</a></Button>
+        <Button {...native}>提取原生属性</Button>
+        <Button asChild onClick={event => event.currentTarget.focus()} onPointerDown={event => event.pointerId}>
+          <a href="#demo">直接推导</a>
+        </Button>
         <Button {...anchor}><a href="#demo">指定元素</a></Button>
         <Button asChild size="xs" variant="link" ref={anchorRef} onClick={event => event.currentTarget.href}>
           <a href="#demo" ref={anchorRef} onClick={event => event.currentTarget.href}>链接</a>

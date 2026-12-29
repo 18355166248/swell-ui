@@ -1,5 +1,5 @@
 import * as Primitive from "@radix-ui/react-dropdown-menu";
-import { useRef, type ComponentProps } from "react";
+import { isValidElement, useRef, type ComponentProps } from "react";
 import { createMenuParts } from "./Menu.js";
 
 export function DropdownMenuTrigger({
@@ -8,9 +8,15 @@ export function DropdownMenuTrigger({
   ...props
 }: ComponentProps<typeof Primitive.Trigger>) {
   const enter = useRef<KeyboardEvent | null>(null);
+  // ArrowDown 由 Radix 处理。同步插槽的禁用状态，允许导航键继续冒泡而不展开菜单。
+  const childBlocked =
+    props.asChild &&
+    isValidElement<{ disabled?: boolean; loading?: boolean }>(props.children) &&
+    (props.children.props.disabled || props.children.props.loading === true);
   return (
     <Primitive.Trigger
       {...props}
+      disabled={props.disabled || childBlocked}
       onKeyDownCapture={(event) => {
         enter.current = event.key === "Enter" ? event.nativeEvent : null;
         onKeyDownCapture?.(event);

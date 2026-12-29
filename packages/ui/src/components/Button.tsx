@@ -15,6 +15,7 @@ import {
   type DOMAttributes,
   type Ref,
   type HTMLAttributes,
+  type KeyboardEvent,
 } from "react";
 import { blockActivation } from "../utils/exitInteraction.js";
 import { press, spring, easeOut } from "../motion/presets.js";
@@ -82,8 +83,7 @@ export type ButtonProps<T extends HTMLElement = HTMLElement> =
 export function Button<T extends HTMLElement = HTMLElement>(
   props: ButtonProps<T>,
 ): ReactElement;
-export function Button(props: ButtonProps | ButtonSurfaceProps): ReactElement;
-export function Button({ ref, ...props }: ButtonProps | ButtonSurfaceProps) {
+export function Button({ ref, ...props }: ButtonProps) {
   const forwardedRef = useComposedRefs<HTMLElement>(ref);
   return <ButtonSurface {...props} ref={forwardedRef} />;
 }
@@ -165,9 +165,17 @@ export function ButtonSurface({
       {...(asChild &&
         blocked && {
           onClickCapture: blockActivation,
+          onAuxClickCapture: blockActivation,
           onPointerDownCapture: blockActivation,
           onContextMenuCapture: blockActivation,
-          onKeyDownCapture: blockActivation,
+          // 链接在变为禁用时可能仍有焦点，保留 Tab、Escape 和方向键的导航行为。
+          onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
+            if (["Enter", " ", "Spacebar"].includes(event.key)) {
+              blockActivation(event);
+              return;
+            }
+            props.onKeyDownCapture?.(event);
+          },
         })}
       aria-busy={loading || undefined}
       data-variant={variant ?? "primary"}

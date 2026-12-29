@@ -54,12 +54,40 @@ for (const id of ["disabled", "loading", "tap"]) {
   }, id);
   assert.equal(point.tabIndex, -1);
   assert.equal(point.disabled, "true");
-  for (const button of ["left", "right"]) {
-    await page.mouse.click(point.x, point.y, {
+  for (const button of ["left", "right", "middle"]) {
+    if (button === "middle") {
+      // 在捕获阶段记录真实事件，等 React 收到后再检查默认的新标签页动作是否已取消。
+      await page.evaluate((id) => {
+        const node = document.getElementById(id);
+        document.addEventListener(
+          "auxclick",
+          (event) => {
+            if (event.button === 1 && node.contains(event.target)) {
+              requestAnimationFrame(() => {
+                node.dataset.auxPrevented = String(event.defaultPrevented);
+              });
+            }
+          },
+          { capture: true, once: true },
+        );
+      }, id);
+    }
+    const receipt = await page.mouse.click(point.x, point.y, {
       button,
       label: "检查禁用链接菜单",
     });
     assert.equal((await result(id)).events, "", id + " " + button);
+    assert.equal(receipt?.popups?.length ?? 0, 0, id + " 不应打开新标签页");
+    if (button === "middle") {
+      assert.equal(
+        await page.evaluate(
+          (id) => document.getElementById(id).dataset.auxPrevented,
+          id,
+        ),
+        "true",
+        id,
+      );
+    }
   }
   await page.evaluate((id) => document.getElementById(id).focus(), id);
   for (const key of ["Space", "Enter", "ArrowDown"]) {
@@ -70,7 +98,17 @@ for (const id of ["disabled", "loading", "tap"]) {
     assert.equal(state.hash, "");
     assert.ok(!state.menu);
   }
-  console.log(id, "无菜单、点击、跳转或 onTap");
+  // 三个禁用链接相邻，Tab 应跳到下一个选择器，反向则回到上一个可用链接。
+  for (const [key, expected] of [
+    ["Tab", "flat"],
+    ["Shift+Tab", "link"],
+  ]) {
+    await page.evaluate((id) => document.getElementById(id).focus(), id);
+    assert.ok((await result(id)).focused, id);
+    await page.keyboard.press(key);
+    assert.ok((await result(expected)).focused, id + " " + key);
+  }
+  console.log(id, "Tab 双向可移出，无菜单、中键开页、点击、跳转或 onTap");
 }
 
 for (const id of ["flat", "composed"]) {

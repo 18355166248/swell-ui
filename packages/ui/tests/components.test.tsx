@@ -815,6 +815,7 @@ describe("Radix 浮层", () => {
                     tabIndex={0}
                     onPointerDown={child}
                     onKeyDown={child}
+                    onAuxClick={child}
                     onContextMenu={child}
                     onClick={child}
                   >
@@ -847,7 +848,17 @@ describe("Radix 浮层", () => {
       });
       expect(fireEvent.click(link)).toBe(false);
       expect(fireEvent.contextMenu(link)).toBe(false);
-      for (const key of [" ", "Enter", "ArrowDown"]) {
+      expect(
+        fireEvent(
+          link,
+          new MouseEvent("auxclick", {
+            button: 1,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      ).toBe(false);
+      for (const key of [" ", "Spacebar", "Enter"]) {
         expect(fireEvent.keyDown(link, { key })).toBe(false);
         fireEvent.keyUp(link, { key });
       }
@@ -860,6 +871,22 @@ describe("Radix 浮层", () => {
       expect(change).not.toHaveBeenCalled();
       expect(child).not.toHaveBeenCalled();
       expect(tap).not.toHaveBeenCalled();
+      // 非激活键仍需经过子元素并保留浏览器默认行为，方向键也不能打开禁用菜单。
+      for (const key of [
+        "Tab",
+        "Escape",
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+      ]) {
+        expect(fireEvent.keyDown(link, { key })).toBe(true);
+      }
+      expect(fireEvent.keyDown(link, { key: "Tab", shiftKey: true })).toBe(
+        true,
+      );
+      expect(child).toHaveBeenCalledTimes(7);
+      expect(change).not.toHaveBeenCalled();
       rerender(example(false));
       expect(link).toHaveAttribute("tabindex", "0");
       fireEvent.pointerDown(link, {

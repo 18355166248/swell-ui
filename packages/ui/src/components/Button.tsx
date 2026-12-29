@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
 import { cn } from "../utils/cn.js";
@@ -38,7 +39,13 @@ export type ButtonProps = SwellElementProps<"button"> &
     success?: boolean;
   };
 
-export function Button({
+export function Button(props: ButtonProps) {
+  return <ButtonSurface {...props} />;
+}
+
+// 波纹须直接以按钮为定位容器，文字层的 blur 滤镜会改变绝对定位原点。
+export function ButtonSurface({
+  overlay,
   variant,
   size,
   loading,
@@ -48,7 +55,7 @@ export function Button({
   className,
   children,
   ...props
-}: ButtonProps) {
+}: ButtonProps & { overlay?: ReactNode }) {
   const reduced = useReducedMotion();
   const hidden = reduced
     ? { opacity: 0 }
@@ -80,6 +87,7 @@ export function Button({
       data-status={state}
       className={cn(buttonStyles({ variant, size }), className)}
     >
+      {overlay}
       {/* 保留原内容参与布局和可访问名称计算，状态图标不改变按钮宽度。 */}
       <motion.span
         className="swell:inline-flex swell:items-center swell:justify-center swell:gap-2"

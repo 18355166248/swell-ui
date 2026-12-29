@@ -34,9 +34,23 @@ import {
 } from "@swell/ui";
 import { Landscape, Prism } from "./Artwork.js";
 
+import {
+  InputDemo,
+  SelectDemo,
+  ToastDemo,
+  DrawerDemo,
+  ProgressDemo,
+  TooltipDemo,
+  BlurDemo,
+  ShineDemo,
+  RippleDemo,
+} from "./GalleryExamples.js";
+
 export const categories = [
   { value: "all", label: "全部" },
   { value: "controls", label: "按钮与微交互" },
+  { value: "forms", label: "表单" },
+  { value: "feedback", label: "反馈与浮层" },
   { value: "cards", label: "卡片与玻璃质感" },
   { value: "motion", label: "动效原语" },
 ] as const;
@@ -309,7 +323,7 @@ export function Gallery({
     {
       name: "Switch",
       hint: "按住开关，观察滑块拉伸",
-      groups: ["controls"],
+      groups: ["controls", "forms"],
       content: <SwitchDemo />,
     },
     {
@@ -321,7 +335,7 @@ export function Gallery({
     {
       name: "Dialog",
       hint: "打开面板，按 Esc 关闭",
-      groups: ["controls"],
+      groups: ["controls", "feedback"],
       content: <DialogDemo text={snippet} />,
     },
     {
@@ -342,6 +356,60 @@ export function Gallery({
       hint: "悬停抬升，点击收藏",
       groups: ["cards"],
       content: <InteractiveDemo />,
+    },
+    {
+      name: "Input",
+      hint: "清除内容，或模拟校验失败",
+      groups: ["forms"],
+      content: <InputDemo />,
+    },
+    {
+      name: "Select",
+      hint: "用方向键选择，按回车确认",
+      groups: ["forms"],
+      content: <SelectDemo />,
+    },
+    {
+      name: "Progress",
+      hint: "拖动滑块，切换不定进度",
+      groups: ["feedback"],
+      content: <ProgressDemo />,
+    },
+    {
+      name: "Toast",
+      hint: "点击通知，悬停暂停倒计时",
+      groups: ["feedback"],
+      content: <ToastDemo />,
+    },
+    {
+      name: "Drawer",
+      hint: "选择抽屉的滑入方向",
+      groups: ["feedback"],
+      content: <DrawerDemo />,
+    },
+    {
+      name: "Tooltip",
+      hint: "悬停或用 Tab 聚焦按钮",
+      groups: ["feedback"],
+      content: <TooltipDemo />,
+    },
+    {
+      name: "Blur Text",
+      hint: "切换逐词与整段渐显",
+      groups: ["motion"],
+      content: <BlurDemo />,
+    },
+    {
+      name: "Shiny Text",
+      hint: "暂停高光，切换主题观察对比",
+      groups: ["motion"],
+      content: <ShineDemo />,
+    },
+    {
+      name: "Ripple Button",
+      hint: "点击不同位置，观察波纹起点",
+      groups: ["controls", "motion"],
+      content: <RippleDemo />,
     },
   ];
   const visible = items.filter(

@@ -1,7 +1,14 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Moon, Sun } from "lucide-react";
-import { AnimatedTabs, Button, Card, SwellMotionProvider } from "@swell/ui";
+import {
+  AnimatedTabs,
+  Button,
+  Card,
+  SwellMotionProvider,
+  ToastProvider,
+  Toaster,
+} from "@swell/ui";
 import "@swell/ui/styles.css";
 import "./style.css";
 import { initial, SpringLab } from "./SpringLab.js";
@@ -44,7 +51,10 @@ function App() {
         </Card>
         <main>
           <Hero />
-          <Gallery category={category} snippet={snippet} />
+          <ToastProvider>
+            <Gallery category={category} snippet={snippet} />
+            <Toaster />
+          </ToastProvider>
           {(category === "all" || category === "motion") && (
             <>
               <div className="section-title">

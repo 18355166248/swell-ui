@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import {
   act,
   fireEvent,
@@ -8,6 +9,27 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AnimatedTabs,
+  Input,
+  Select,
+  ToastProvider,
+  Toaster,
+  useToast,
+  Drawer,
+  DrawerTrigger,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerClose,
+  Progress,
+  TooltipProvider,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  BlurText,
+  ShinyText,
+  RippleButton,
   BorderBeam,
   ClickSpark,
   Magnetic,
@@ -456,6 +478,341 @@ it("不重挂组件即可停止磁吸和火花，关闭减弱动效后恢复", a
     fireEvent.click(button);
     expect(bounds).toHaveBeenCalled();
     expect(container.querySelector(".sw-sparks")).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+describe("Input", () => {
+  it("透传原生 ref 和插槽，清除后发出 change、恢复焦点，表单重置时恢复默认值", async () => {
+    const ref = createRef<HTMLInputElement>();
+    const change = vi.fn();
+    render(
+      <form>
+        <Input
+          ref={ref}
+          size="lg"
+          prefix={<span>¥</span>}
+          suffix="元"
+          defaultValue="15"
+          clearable
+          error
+          onChange={(event) => change(event.target.value)}
+        />
+      </form>,
+    );
+    const field = screen.getByRole("textbox");
+    expect(ref.current).toBe(field);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field.parentElement).toHaveClass(
+      "swell:h-12",
+      "swell:border-sw-danger",
+    );
+    expect(field.parentElement).toHaveTextContent("¥元");
+    fireEvent.click(screen.getByRole("button", { name: "清除输入" }));
+    expect(change).toHaveBeenCalledWith("");
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("");
+    await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+    ref.current!.form!.reset();
+    expect(await screen.findByRole("button")).toBeEnabled();
+    expect(field).toHaveValue("15");
+  });
+  it("受控值由宿主决定，只读、禁用时不显示清除按钮", async () => {
+    const change = vi.fn();
+    const props = { value: "固定", clearable: true, onChange: change };
+    const { rerender } = render(<Input {...props} />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(change).toHaveBeenCalledOnce();
+    expect(screen.getByRole("textbox")).toHaveValue("固定");
+    rerender(<Input {...props} readOnly />);
+    await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+    rerender(<Input {...props} disabled />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("Radix 浮层", () => {
+  beforeEach(() => {
+    // JSDOM 没有实际布局，补齐 Popper 的尺寸订阅与选项滚动接口。
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+  it("Select 键盘展开、跳过禁用项、提交值并把焦点还给触发器", async () => {
+    const change = vi.fn();
+    render(
+      <form aria-label="偏好">
+        <Select
+          aria-label="色调"
+          name="tone"
+          defaultValue="light"
+          onValueChange={change}
+          options={[
+            { value: "light", label: "浅色" },
+            { value: "system", label: "系统", disabled: true },
+            { value: "dark", label: "深色" },
+          ]}
+        />
+      </form>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "色调" });
+    expect(trigger).toHaveTextContent("浅色");
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const first = await screen.findByRole("option", { name: "浅色" });
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(first).toHaveAttribute("aria-selected", "true");
+    expect(first.querySelector("svg")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "系统" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    const last = screen.getByRole("option", { name: "深色" });
+    await waitFor(() => expect(last).toHaveFocus());
+    fireEvent.keyDown(last, { key: "Enter" });
+    expect(change).toHaveBeenCalledWith("dark");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveTextContent("深色");
+    expect(
+      new FormData(screen.getByRole("form") as HTMLFormElement).get("tone"),
+    ).toBe("dark");
+  });
+
+  it("Tooltip 聚焦后关联描述，按 Escape 关闭", async () => {
+    render(
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger>帮助</TooltipTrigger>
+          <TooltipContent>键盘快捷键</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    const button = screen.getByRole("button");
+    fireEvent.focus(button);
+    const tip = await screen.findByRole("tooltip");
+    expect(button).toHaveAccessibleDescription("键盘快捷键");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(tip).not.toBeInTheDocument());
+    expect(button).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+it.each(["left", "right", "bottom"] as const)(
+  "Drawer 从 %s 打开并在退出后恢复焦点",
+  async (side) => {
+    render(
+      <Drawer>
+        <DrawerTrigger>展开</DrawerTrigger>
+        <DrawerContent side={side}>
+          <DrawerHeader>
+            <DrawerTitle>偏好</DrawerTitle>
+            <DrawerDescription>动效参数</DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <DrawerClose>收起</DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    );
+    const trigger = screen.getByRole("button");
+    fireEvent.click(trigger);
+    const panel = await screen.findByRole("dialog", { name: "偏好" });
+    expect(panel).toHaveAccessibleDescription("动效参数");
+    expect(panel).toHaveAttribute("data-side", side);
+    if (side === "bottom") fireEvent.keyDown(document, { key: "Escape" });
+    else fireEvent.click(screen.getByRole("button", { name: "收起" }));
+    await waitFor(() => expect(panel).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+);
+
+describe("Toast", () => {
+  afterEach(() => vi.useRealTimers());
+  function Notifications() {
+    const { toast } = useToast();
+    return (
+      <>
+        {(["default", "success", "warning", "error"] as const).map(
+          (variant) => (
+            <button
+              key={variant}
+              onClick={() =>
+                toast({
+                  variant,
+                  message: variant + " 提示",
+                  duration: variant === "error" ? 0 : undefined,
+                })
+              }
+            >
+              {variant}
+            </button>
+          ),
+        )}
+      </>
+    );
+  }
+  it("悬停暂停、离开后按剩余时长关闭，保留手动关闭的错误提示", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    render(
+      <ToastProvider duration={3000}>
+        <Notifications />
+        <Toaster />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("success"));
+    fireEvent.click(screen.getByText("error"));
+    const notice = screen.getByRole("status");
+    const bar = notice.parentElement!.querySelector(".sw-countdown");
+    expect(bar).toHaveStyle({ animationDuration: "3000ms" });
+    const advance = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    advance(1800);
+    fireEvent.mouseEnter(notice);
+    expect(bar).toHaveStyle({ animationPlayState: "paused" });
+    advance(4000);
+    fireEvent.mouseLeave(notice);
+    expect(bar).toHaveStyle({ animationPlayState: "running" });
+    advance(1199);
+    expect(vi.getTimerCount()).toBe(1);
+    advance(1);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+    await waitFor(() => expect(notice).not.toBeInTheDocument());
+    expect(screen.getByRole("alert")).toHaveTextContent("error 提示");
+    fireEvent.click(screen.getByRole("button", { name: "关闭提示" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+  it("多条通知独立显示并在卸载时清理计时器", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { unmount } = render(
+      <ToastProvider>
+        <Notifications />
+        <Toaster />
+      </ToastProvider>,
+    );
+    for (const name of ["default", "warning"]) {
+      fireEvent.click(screen.getByText(name));
+      expect(screen.getByText(name + " 提示").parentElement).toHaveAttribute(
+        "data-variant",
+        name,
+      );
+    }
+    expect(vi.getTimerCount()).toBe(2);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+it("Progress 限制数值范围，不定进度省略当前值", () => {
+  const { rerender } = render(
+    <Progress value={120} shimmer aria-label="载入" />,
+  );
+  const bar = screen.getByRole("progressbar", { name: "载入" });
+  expect(bar).toHaveAttribute("aria-valuenow", "100");
+  expect(bar.firstElementChild).toHaveClass("sw-progress-shine");
+  rerender(<Progress value={-5} />);
+  expect(bar).toHaveAttribute("aria-valuenow", "0");
+  rerender(<Progress indeterminate />);
+  expect(bar).not.toHaveAttribute("aria-valuenow");
+  expect(bar.firstElementChild).toHaveClass("sw-pending");
+});
+
+it("BlurText 支持逐词、整段和无动效文本，ShinyText 支持暂停", () => {
+  const { container, rerender } = render(<BlurText>Make it move.</BlurText>);
+  const parts = () => container.querySelectorAll('[aria-hidden="true"] > span');
+  expect(parts()).toHaveLength(3);
+  rerender(<BlurText>北京欢迎你</BlurText>);
+  expect(parts().length).toBeGreaterThan(1);
+  expect(Array.from(parts(), (part) => part.textContent).join("")).toBe(
+    "北京欢迎你",
+  );
+  rerender(<BlurText by="text">Make it move.</BlurText>);
+  expect(parts()).toHaveLength(1);
+  rerender(<BlurText reducedMotion>Make it move.</BlurText>);
+  expect(parts()).toHaveLength(0);
+  expect(container.textContent).toBe("Make it move.");
+  rerender(
+    <ShinyText paused duration={5}>
+      流光
+    </ShinyText>,
+  );
+  expect(screen.getByText("流光")).toHaveClass("sw-shiny-text");
+  expect(screen.getByText("流光")).toHaveStyle({
+    animationDuration: "5s",
+    animationPlayState: "paused",
+  });
+});
+
+it("RippleButton 保留 Button 状态，从触点扩散并移除波纹", async () => {
+  const click = vi.fn();
+  const { rerender } = render(
+    <RippleButton variant="secondary" onClick={click}>
+      确认
+    </RippleButton>,
+  );
+  const button = screen.getByRole("button");
+  vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(10, 20, 100, 60),
+  );
+  fireEvent.click(button, { detail: 1, clientX: 30, clientY: 40 });
+  const wave = button.querySelector<HTMLElement>(".sw-ripple")!;
+  expect(wave.parentElement).toBe(button);
+  expect(button).toHaveAttribute("data-variant", "secondary");
+  expect(
+    parseFloat(wave.style.left) + parseFloat(wave.style.width) / 2,
+  ).toBeCloseTo(20);
+  expect(
+    parseFloat(wave.style.top) + parseFloat(wave.style.height) / 2,
+  ).toBeCloseTo(20);
+  await waitFor(() => expect(wave).not.toBeInTheDocument());
+  rerender(
+    <RippleButton loading onClick={click}>
+      确认
+    </RippleButton>,
+  );
+  fireEvent.click(button);
+  expect(click).toHaveBeenCalledOnce();
+  expect(button).toBeDisabled();
+  rerender(<RippleButton success>确认</RippleButton>);
+  expect(button).toHaveAttribute("data-status", "success");
+});
+
+it("系统开启减少动效时，文字直接呈现，点击不触发波纹", () => {
+  const preference = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal("matchMedia", () => preference);
+  try {
+    const { container } = render(
+      <>
+        <BlurText>清晰文字</BlurText>
+        <RippleButton>波纹</RippleButton>
+      </>,
+    );
+    expect(screen.getByText("清晰文字").parentElement).toBe(container);
+    fireEvent.click(screen.getByRole("button"));
+    expect(container.querySelector(".sw-ripple")).toBeNull();
+    preference.matches = false;
+    act(() => {
+      preference.dispatchEvent(new Event("change"));
+    });
+    fireEvent.click(screen.getByRole("button"));
+    expect(container.querySelector(".sw-ripple")).toBeInTheDocument();
   } finally {
     vi.unstubAllGlobals();
   }

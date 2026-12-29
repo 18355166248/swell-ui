@@ -51,7 +51,7 @@ try {
     [
       "--input-type=module",
       "--eval",
-      'import { AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
+      'import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ClickSpark, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, Switch, SwellMotionProvider } from "@swell/ui";',
     ],
     { cwd: host, stdio: "inherit" },
   );
@@ -61,8 +61,15 @@ try {
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
-    import { AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
+    import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
 
+    function Notify() {
+      const {toast, dismiss} = useToast();
+      return <Button onClick={() => {
+        const id = toast({message: "提交成功", variant: "success", duration: 2500});
+        dismiss(id);
+      }}>通知</Button>;
+    }
     export const app = (
       <SwellMotionProvider>
         <Card layout="position" transition={{ duration: 0.1, ease: "easeOut" }}
@@ -88,6 +95,23 @@ try {
           <AnimatedTabs aria-label="视图" items={[{value:"one",label:"一"}]} value="one"
             onValueChange={value => value.toUpperCase()} />
         </Card>
+        <Input ref={createRef<HTMLInputElement>()} prefix={<span>@</span>} suffix="元" size="lg" error clearable
+          onChange={event => event.currentTarget.value.toUpperCase()} />
+        <Select aria-label="预设" ref={createRef<HTMLButtonElement>()} options={[{value:"spring",label:"弹簧"}]} onValueChange={value => value.toUpperCase()} />
+        <ToastProvider><Notify /><Toaster /></ToastProvider>
+        <Drawer>
+          <DrawerTrigger>打开</DrawerTrigger>
+          <DrawerContent side="bottom">
+            <DrawerHeader><DrawerTitle>设置</DrawerTitle><DrawerDescription>预览</DrawerDescription></DrawerHeader>
+            <DrawerFooter><DrawerClose>关闭</DrawerClose></DrawerFooter>
+          </DrawerContent>
+        </Drawer>
+        <Progress value={25} shimmer />
+        <Progress indeterminate />
+        <TooltipProvider><Tooltip><TooltipTrigger>悬停</TooltipTrigger><TooltipContent side="right">说明</TooltipContent></Tooltip></TooltipProvider>
+        <BlurText by="word">Swell UI</BlurText>
+        <ShinyText duration={3}>高光</ShinyText>
+        <RippleButton {...press} loading={false} success variant="secondary" ref={createRef<HTMLButtonElement>()} onClick={event => event.currentTarget.focus()}>波纹</RippleButton>
       </SwellMotionProvider>
     );
   `,
@@ -136,6 +160,10 @@ try {
     "包内缺少默认 Card 的主题底色规则",
   );
   for (const selector of [
+    ".sw-shiny-text",
+    ".sw-countdown",
+    ".sw-progress-shine",
+    ".sw-pending",
     ".sw-spotlight",
     ".sw-shimmer",
     ".sw-beam",

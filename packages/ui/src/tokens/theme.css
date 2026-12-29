@@ -325,3 +325,79 @@
     scale: 1.28;
   }
 }
+
+@layer components {
+  .sw-toast {
+    --sw-toast-color: var(--sw-accent);
+  }
+  .sw-toast[data-variant="success"] {
+    --sw-toast-color: #079b72;
+  }
+  .sw-toast[data-variant="warning"] {
+    --sw-toast-color: #d58914;
+  }
+  .sw-toast[data-variant="error"] {
+    --sw-toast-color: var(--sw-danger);
+  }
+  .sw-shiny-text {
+    color: var(--sw-ink);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sw-countdown {
+      animation: sw-countdown linear forwards;
+    }
+    .sw-pending {
+      animation: sw-pending 1.55s ease-in-out infinite;
+    }
+    .sw-progress-shine::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 30%,
+        #ffffff5c,
+        transparent 70%
+      );
+      transform: translateX(-110%);
+      animation: sw-shine 2.5s ease-in-out infinite;
+    }
+    @supports (background-clip: text) {
+      .sw-shiny-text {
+        background-image: linear-gradient(
+          110deg,
+          var(--sw-ink) 38%,
+          color-mix(in srgb, var(--sw-ink) 45%, var(--sw-inverse)) 50%,
+          var(--sw-ink) 62%
+        );
+        background-size: 260% 100%;
+        background-clip: text;
+        color: transparent;
+        animation: sw-text-shine ease-in-out infinite;
+      }
+    }
+  }
+}
+
+@keyframes sw-countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes sw-pending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes sw-text-shine {
+  0% {
+    background-position: 100% 0;
+  }
+  70%,
+  100% {
+    background-position: 0 0;
+  }
+}

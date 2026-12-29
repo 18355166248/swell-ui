@@ -1,0 +1,97 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components";
+
+@theme inline {
+  --animate-sw-spin: sw-spin 0.95s cubic-bezier(0.45, 0.1, 0.55, 0.9) infinite;
+  @keyframes sw-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  --color-sw-canvas: var(--sw-canvas);
+  --color-sw-surface: var(--sw-surface);
+  --color-sw-ink: var(--sw-ink);
+  --color-sw-muted: var(--sw-muted);
+  --color-sw-soft: var(--sw-soft);
+  --color-sw-line: var(--sw-line);
+  --color-sw-primary: var(--sw-primary);
+  --color-sw-inverse: var(--sw-inverse);
+  --color-sw-accent: var(--sw-accent);
+  --color-sw-danger: var(--sw-danger);
+  --color-sw-track: var(--sw-track);
+  --color-sw-scrim: var(--sw-scrim);
+  --radius-sw-control: 0.625rem;
+  --radius-sw-panel: 1rem;
+  --shadow-sw-raised: var(--sw-raised);
+  --shadow-sw-modal: var(--sw-modal);
+}
+
+@layer theme {
+  :root,
+  [data-theme="light"] {
+    --sw-canvas: #f6f6f4;
+    --sw-surface: #fff;
+    --sw-ink: #191a1c;
+    --sw-muted: #60646a;
+    --sw-soft: #eeefef;
+    --sw-line: #dedfdf;
+    --sw-primary: #1c1d20;
+    --sw-inverse: #fff;
+    --sw-accent: #1257db;
+    --sw-danger: #bf3025;
+    --sw-track: #757b83;
+    --sw-scrim: rgb(15 16 19 / 38%);
+    --sw-raised: 0 2px 4px rgb(16 22 32 / 4%), 0 8px 20px rgb(16 22 32 / 6%);
+    --sw-modal: 0 20px 72px rgb(10 15 22 / 20%), 0 4px 10px rgb(10 15 22 / 6%);
+  }
+  [data-theme="dark"],
+  .dark {
+    --sw-canvas: #141517;
+    --sw-surface: #1e2023;
+    --sw-ink: #f4f5f6;
+    --sw-muted: #aab0b9;
+    --sw-soft: #303338;
+    --sw-line: #393c42;
+    --sw-primary: #f3f4f5;
+    --sw-inverse: #18191b;
+    --sw-accent: #659aff;
+    --sw-danger: #c7362a;
+    --sw-track: #717680;
+    --sw-scrim: rgb(0 0 0 / 56%);
+    --sw-raised: 0 2px 6px rgb(0 0 0 / 16%), 0 10px 24px rgb(0 0 0 / 22%);
+    --sw-modal: 0 24px 84px rgb(0 0 0 / 52%);
+  }
+}
+
+/* 宿主无需加载 Preflight，也不会被组件库重置全局标签。 */
+@layer base {
+  :where(.sw-control, .sw-box) {
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    margin: 0;
+  }
+  .sw-control {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sw-control:focus-visible {
+    outline: 2px solid var(--sw-accent);
+    outline-offset: 3px;
+  }
+  .sw-control:disabled {
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sw-control,
+    .sw-box {
+      transition: none !important;
+    }
+  }
+}

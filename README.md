@@ -1,3 +1,49 @@
 # swell-ui
 
-跨应用复用的 React 19 + Tailwind v4 + Motion UI 样式与动效组件库。
+面向 React 19 应用的组件库。Web、Tauri、Electron、Capacitor 和 Chrome 扩展的 React 渲染层可共用同一套组件和 CSS。
+
+## 本地运行
+
+使用 Node 20.19+ 或 22.12+ 和 pnpm 10。在仓库根目录执行以下命令。
+
+```sh
+pnpm install
+pnpm dev
+```
+
+打开终端打印的地址，默认是 http://localhost:5173/ 。拖动刚度、阻尼或质量滑块可查看弹簧在第一秒内的位移曲线。松开滑块或点击「播放」可对比当前弹簧与默认预设，点击「查看代码」可查看示例。
+
+## 接入
+
+`packages/ui` 构建后提供 ESM、类型声明和独立 CSS。工作区内的应用将 `@swell/ui` 声明为 `workspace:*` 依赖，宿主提供 React 和 React DOM 19。其他项目可在构建后通过 `pnpm --filter @swell/ui pack` 生成本地包安装，无需配置 Tailwind 扫描。
+
+```tsx
+import "@swell/ui/styles.css";
+import { Button, SwellMotionProvider, Switch } from "@swell/ui";
+
+export function App() {
+  return (
+    <SwellMotionProvider>
+      <Button variant="primary">保存</Button>
+      <Switch aria-label="启用同步" defaultChecked />
+    </SwellMotionProvider>
+  );
+}
+```
+
+- 在 `html` 上设置 `data-theme="light"` 或 `data-theme="dark"`，使挂载到 body 的弹窗也能继承主题。局部主题可通过 `DialogContent.container` 指定挂载节点。
+- `Button` 的 `loading` 会禁用点击，`success` 展示完成图标。切换期间保持 `children` 不变即可保留原宽度。图标按钮与开关请提供可访问名称。
+- `CopyButton` 依赖宿主的 `navigator.clipboard.writeText`。WebView 或扩展环境需确认权限和安全上下文，拒绝访问时可用 `onCopyError` 提供手动复制入口。
+- `Card` 是布局容器，`interactive` 提供悬停反馈。实际操作请使用语义化按钮或链接。
+- `SwellMotionProvider` 跟随系统减少动态效果设置。可单独导入 `press`、`spring`、`easeOut` 与 `cn`。
+
+## 验证
+
+```sh
+pnpm typecheck
+pnpm build
+pnpm test
+pnpm format:check
+```
+
+开发预览直接使用组件源码。生产构建先生成 `packages/ui/dist`，再通过包的公开入口构建 `apps/playground/dist`。Vitest 限制为单 worker。

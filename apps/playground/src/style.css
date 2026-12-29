@@ -1,0 +1,385 @@
+@import "tailwindcss";
+
+:root {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Segoe UI",
+    sans-serif;
+  color: var(--sw-ink);
+  background: var(--sw-canvas);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+body {
+  font-size: 14px;
+}
+.frame {
+  width: min(1120px, 92%);
+  margin-inline: auto;
+}
+.row,
+.brand,
+.themes,
+.legend,
+.legend span,
+.toggle,
+.track,
+.snippet,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row {
+  justify-content: space-between;
+}
+header {
+  background: var(--sw-surface);
+  border-bottom: 1px solid var(--sw-line);
+}
+header .frame {
+  height: 68px;
+}
+.brand {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.brand svg,
+.plot,
+.cards svg {
+  color: var(--sw-accent);
+}
+.brand span {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--sw-muted);
+  padding-left: 16px;
+  margin-left: 6px;
+  border-left: 1px solid var(--sw-line);
+}
+.themes {
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--sw-soft);
+  gap: 2px;
+}
+.themes button {
+  width: 32px;
+  height: 30px;
+  color: var(--sw-muted);
+  border-radius: 9px;
+}
+.themes button[aria-pressed="true"] {
+  color: var(--sw-ink);
+  background: var(--sw-surface);
+  box-shadow: 0 1px 4px #0001;
+}
+.intro {
+  margin: 36px 0 24px;
+}
+h1 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+.intro p {
+  margin-top: 8px;
+  color: var(--sw-muted);
+}
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+h2 code,
+.parameter code,
+.legend,
+.time-axis,
+.track,
+.demo-bottom > span,
+.demo h2 + svg,
+.cards code,
+footer {
+  color: var(--sw-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+h2 code,
+.parameter code {
+  margin-left: 6px;
+}
+.lab {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 2px 6px #1111;
+}
+.graph,
+.settings,
+.demo {
+  padding: 26px 28px;
+  min-width: 0;
+}
+.graph {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.legend {
+  gap: 16px;
+}
+.legend span {
+  gap: 6px;
+}
+.legend span::before {
+  content: "";
+  width: 18px;
+  border-top: 2px solid var(--sw-accent);
+}
+.legend span + span::before {
+  border-top: 2px dashed var(--sw-muted);
+}
+.plot {
+  margin: 20px 0 24px;
+}
+.plot svg {
+  width: 100%;
+  height: 176px;
+  background: radial-gradient(circle, var(--sw-line) 1px, transparent 1.3px)
+    center / 14px 14px;
+}
+.time-axis {
+  justify-content: space-between;
+  display: flex;
+  font:
+    11px ui-monospace,
+    monospace;
+  margin-top: 6px;
+}
+.tracks {
+  height: 56px;
+  display: grid;
+  gap: 10px;
+  align-content: center;
+}
+.track {
+  gap: 18px;
+  color: var(--sw-accent);
+}
+.track + .track {
+  color: var(--sw-muted);
+}
+.rail {
+  position: relative;
+  height: 20px;
+  flex: 1;
+  overflow: hidden;
+}
+.rail::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0;
+  background: var(--sw-soft);
+}
+.slider {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.slider i {
+  display: block;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  box-shadow: 0 1px 3px #1112;
+}
+.settings {
+  border-left: 1px solid var(--sw-line);
+}
+.settings > .row:first-child {
+  margin: -3px -10px 0 0;
+}
+.parameter {
+  display: block;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.parameter output {
+  background: var(--sw-soft);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font:
+    500 13px ui-monospace,
+    monospace;
+  min-width: 50px;
+  text-align: center;
+}
+.parameter input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--sw-accent);
+  cursor: pointer;
+  height: 16px;
+}
+.actions,
+.demo-bottom {
+  border-top: 1px solid var(--sw-line);
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.toggle {
+  font-size: 13px;
+  cursor: pointer;
+}
+.actions > button {
+  background: var(--sw-accent);
+  color: #fff;
+  padding-inline: 21px;
+}
+[data-theme="dark"] .actions > button {
+  color: var(--sw-inverse);
+}
+.demos,
+.cards {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+  grid-template-columns: 1.2fr 1fr;
+}
+.demo {
+  display: flex;
+  flex-direction: column;
+}
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  padding-top: 20px;
+}
+.snippet,
+pre {
+  border-radius: 10px;
+  background: var(--sw-soft);
+  padding: 12px 14px;
+  margin-top: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.snippet {
+  justify-content: space-between;
+  padding-right: 6px;
+  flex: 1;
+}
+.demo-bottom > span {
+  font-size: 13px;
+}
+.card-heading {
+  margin: 32px 0 16px;
+}
+.cards {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 0;
+  position: relative;
+}
+.cards::before {
+  content: "";
+  position: absolute;
+  inset: 2% 27% 2% 52%;
+  background: repeating-linear-gradient(
+    130deg,
+    var(--sw-accent) 0 24px,
+    transparent 24px 48px
+  );
+  opacity: 0.4;
+  z-index: -1;
+}
+.cards strong {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 2px;
+}
+footer {
+  padding: 30px 0 44px;
+}
+@media (max-width: 1000px) {
+  .lab {
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .graph,
+  .settings,
+  .demo {
+    padding: 22px;
+  }
+}
+@media (max-width: 780px) {
+  .lab,
+  .demos {
+    grid-template-columns: 1fr;
+  }
+  .settings {
+    border-left: none;
+    border-top: 1px solid var(--sw-line);
+  }
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cards::before {
+    inset: 55% 56% 4% 4%;
+  }
+}
+@media (max-width: 480px) {
+  .frame {
+    width: calc(100% - 32px);
+  }
+  .intro {
+    margin: 24px 0 18px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .graph,
+  .settings,
+  .demo {
+    padding: 18px 16px;
+  }
+  .plot svg {
+    height: 140px;
+  }
+  .legend {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .legend span::before {
+    width: 12px;
+  }
+  .time-axis {
+    font-size: 10px;
+  }
+  .brand span {
+    padding-left: 9px;
+    margin-left: 0;
+    font-size: 12px;
+  }
+  .cards,
+  .demos {
+    gap: 12px;
+  }
+}

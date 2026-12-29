@@ -1,9 +1,10 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
 import type { ReactNode } from "react";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
+import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 
 const buttonStyles = cva(
@@ -56,16 +57,7 @@ export function ButtonSurface({
   children,
   ...props
 }: ButtonProps & { overlay?: ReactNode }) {
-  const reduced = useReducedMotion();
-  const hidden = reduced
-    ? { opacity: 0 }
-    : {
-        opacity: 0,
-        scale: 0.86,
-        y: 5,
-        filter: "blur(4px)",
-        rotate: size === "icon" ? -40 : 0,
-      };
+  const reduced = useMotionPreference();
   const visible = {
     opacity: 1,
     scale: 1,
@@ -73,13 +65,39 @@ export function ButtonSurface({
     filter: "blur(0px)",
     rotate: 0,
   };
-  const transition = { ...spring, opacity: easeOut, filter: easeOut };
+  const hidden = reduced
+    ? { ...visible, opacity: 0 }
+    : {
+        opacity: 0,
+        scale: 0.86,
+        y: 5,
+        filter: "blur(4px)",
+        rotate: size === "icon" ? -40 : 0,
+      };
+  // Motion 在挂载时缓存系统偏好，直接给每次过渡传入当前值，双向切换都无需重挂按钮。
+  const transition = reduced
+    ? { duration: 0, reduceMotion: true }
+    : { ...spring, opacity: easeOut, filter: easeOut, reduceMotion: false };
+  const pressTransition = {
+    ...(props.transition ?? press.transition),
+    reduceMotion: reduced,
+  } satisfies AnimationOptions;
   const blocked = disabled || loading;
   const state = loading ? "loading" : success ? "success" : "idle";
   return (
     <motion.button
-      {...(!blocked && press)}
       {...props}
+      whileHover={
+        reduced
+          ? undefined
+          : (props.whileHover ?? (blocked ? undefined : press.whileHover))
+      }
+      whileTap={
+        reduced
+          ? undefined
+          : (props.whileTap ?? (blocked ? undefined : press.whileTap))
+      }
+      transition={pressTransition}
       type={type}
       disabled={blocked}
       aria-busy={loading || undefined}

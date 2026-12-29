@@ -42,6 +42,7 @@
     --sw-inverse: #fff;
     --sw-accent: #1257db;
     --sw-danger: #bf3025;
+    --sw-danger-text: var(--sw-danger);
     --sw-track: #757b83;
     --sw-scrim: rgb(15 16 19 / 38%);
     --sw-raised: 0 2px 4px rgb(16 22 32 / 4%), 0 8px 20px rgb(16 22 32 / 6%);
@@ -59,6 +60,7 @@
     --sw-inverse: #18191b;
     --sw-accent: #659aff;
     --sw-danger: #c7362a;
+    --sw-danger-text: #ff867a;
     --sw-track: #717680;
     --sw-scrim: rgb(0 0 0 / 56%);
     --sw-raised: 0 2px 6px rgb(0 0 0 / 16%), 0 10px 24px rgb(0 0 0 / 22%);
@@ -367,7 +369,7 @@
         background-image: linear-gradient(
           110deg,
           var(--sw-ink) 38%,
-          color-mix(in srgb, var(--sw-ink) 45%, var(--sw-inverse)) 50%,
+          color-mix(in srgb, var(--sw-ink) 62%, var(--sw-inverse)) 50%,
           var(--sw-ink) 62%
         );
         background-size: 260% 100%;

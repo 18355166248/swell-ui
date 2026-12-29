@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 import { ButtonSurface, type ButtonProps } from "./Button.js";
@@ -16,6 +16,10 @@ export function RippleButton({
   const [waves, setWaves] = useState<
     { id: number; x: number; y: number; radius: number }[]
   >([]);
+  useEffect(() => {
+    // 系统切换时丢弃未结束的波纹，重新允许动效后不重播。
+    if (reduced) setWaves((current) => (current.length ? [] : current));
+  }, [reduced]);
   return (
     <ButtonSurface
       {...props}

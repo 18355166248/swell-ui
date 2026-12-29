@@ -505,7 +505,7 @@ pre {
 }
 .copy-demo > span {
   font-size: 12px;
-  color: var(--sw-danger);
+  color: var(--sw-danger-text);
 }
 .beam {
   background:
@@ -700,7 +700,7 @@ footer span {
   font-size: 13px;
 }
 .sample-stack .invalid {
-  color: var(--sw-danger);
+  color: var(--sw-danger-text);
 }
 .sample-stack input[type="range"] {
   width: 100%;

@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AnimatedTabs,
+  SwellMotionProvider,
   Input,
   Select,
   ToastProvider,
@@ -507,6 +508,8 @@ describe("Input", () => {
     expect(field.parentElement).toHaveClass(
       "swell:h-12",
       "swell:border-sw-danger",
+      "swell:focus-within:outline-2",
+      "swell:focus-within:outline-sw-accent",
     );
     expect(field.parentElement).toHaveTextContent("¥元");
     fireEvent.click(screen.getByRole("button", { name: "清除输入" }));
@@ -593,6 +596,50 @@ describe("Radix 浮层", () => {
     ).toBe("dark");
   });
 
+  it("Select 按 Esc 后立即停用退场选项，快速 Enter 不会误选", async () => {
+    const change = vi.fn();
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <Select
+        ref={ref}
+        aria-label="色调"
+        defaultValue="light"
+        onValueChange={change}
+        options={[
+          { value: "light", label: "浅色" },
+          { value: "dark", label: "深色" },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole("combobox");
+    expect(ref.current).toBe(trigger);
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const first = await screen.findByRole("option", { name: "浅色" });
+    await waitFor(() => expect(first).toHaveFocus());
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    const next = screen.getByRole("option", { name: "深色" });
+    await waitFor(() => expect(next).toHaveFocus());
+    expect(next).toHaveClass("swell:data-highlighted:outline-sw-accent");
+    const listbox = screen.getByRole("listbox");
+    fireEvent.keyDown(next, { key: "Escape" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveFocus();
+    expect(trigger.closest('[aria-hidden="true"]')).toBeNull();
+    expect(listbox).toHaveAttribute("inert");
+    expect(listbox).toHaveStyle({ pointerEvents: "none" });
+    expect(listbox).toHaveClass("swell:pointer-events-none");
+    fireEvent.keyDown(next, { key: "Enter" });
+    fireEvent.click(next);
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(trigger).toHaveTextContent("浅色");
+    expect(change).not.toHaveBeenCalled();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(listbox).not.toHaveAttribute("inert");
+    await waitFor(() => expect(first).toHaveFocus());
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    await waitFor(() => expect(next).toHaveFocus());
+  });
+
   it("Tooltip 聚焦后关联描述，按 Escape 关闭", async () => {
     render(
       <TooltipProvider>
@@ -638,6 +685,54 @@ it.each(["left", "right", "bottom"] as const)(
     else fireEvent.click(screen.getByRole("button", { name: "收起" }));
     await waitFor(() => expect(panel).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
+  },
+);
+
+it.each([
+  ["Dialog", DialogContent],
+  ["Drawer", DrawerContent],
+] as const)(
+  "%s 退场时立即归还焦点，旧面板不再响应提交或按键",
+  async (_, Content) => {
+    const submit = vi.fn();
+    const key = vi.fn();
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <>
+        <Dialog>
+          <DialogTrigger asChild ref={ref}>
+            <Button>打开</Button>
+          </DialogTrigger>
+          <Content>
+            <DialogTitle>确认操作</DialogTitle>
+            <DialogDescription>检查后提交</DialogDescription>
+            <Button onClick={submit} onKeyDown={key}>
+              提交
+            </Button>
+          </Content>
+        </Dialog>
+        <button>下一个</button>
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: "打开" });
+    expect(ref.current).toBe(trigger);
+    fireEvent.click(trigger);
+    const panel = await screen.findByRole("dialog");
+    const button = screen.getByRole("button", { name: "提交" });
+    await waitFor(() => expect(button).toHaveFocus());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel).toHaveAttribute("inert");
+    expect(panel).toHaveStyle({ pointerEvents: "none" });
+    expect(panel).toHaveClass("swell:pointer-events-none");
+    expect(trigger).toHaveFocus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    button.click();
+    expect(key).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    const next = screen.getByRole("button", { name: "下一个" });
+    next.focus();
+    await waitFor(() => expect(panel).not.toBeInTheDocument());
+    expect(next).toHaveFocus();
   },
 );
 
@@ -813,7 +908,121 @@ it("系统开启减少动效时，文字直接呈现，点击不触发波纹", (
     });
     fireEvent.click(screen.getByRole("button"));
     expect(container.querySelector(".sw-ripple")).toBeInTheDocument();
+    preference.matches = true;
+    act(() => {
+      preference.dispatchEvent(new Event("change"));
+    });
+    expect(container.querySelector(".sw-ripple")).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe("运行时切换减少动效", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function systemMotion(matches: boolean) {
+    const media = Object.assign(new EventTarget(), { matches });
+    vi.stubGlobal("matchMedia", () => media);
+    return (reduce: boolean) =>
+      act(() => {
+        media.matches = reduce;
+        media.dispatchEvent(new Event("change"));
+      });
+  }
+
+  it("Button 和 RippleButton 关闭位移、模糊与波纹，恢复后重新启用", async () => {
+    const reduce = systemMotion(false);
+    function example(loading = false) {
+      return (
+        <SwellMotionProvider>
+          <Button loading={loading}>普通</Button>
+          <RippleButton loading={loading}>扩散</RippleButton>
+        </SwellMotionProvider>
+      );
+    }
+    const { rerender } = render(example());
+    const wave = screen.getByText("扩散").parentElement!;
+    const labels = [screen.getByText("普通"), screen.getByText("扩散")];
+    reduce(true);
+    fireEvent.click(wave);
+    expect(wave.querySelector(".sw-ripple")).toBeNull();
+    rerender(example(true));
+    await waitFor(() => expect(labels[0]).toHaveStyle({ opacity: "0" }));
+    for (const label of labels) {
+      expect(label.style.transform).not.toMatch(/translate|scale|rotate/);
+      expect(label.style.filter).toBe("blur(0px)");
+    }
+    rerender(example());
+    await waitFor(() => expect(labels[0]).toHaveStyle({ opacity: "1" }));
+    reduce(false);
+    fireEvent.click(wave);
+    expect(wave.querySelector(".sw-ripple")).toBeInTheDocument();
+    rerender(example(true));
+    await waitFor(() => {
+      for (const label of labels) {
+        expect(label.style.transform).toContain("scale");
+        expect(label.style.filter).not.toBe("blur(0px)");
+      }
+    });
+    reduce(true);
+    await waitFor(() => {
+      expect(labels[0].style.transform).not.toMatch(/translate|scale/);
+      expect(labels[0].style.filter).toBe("blur(0px)");
+    });
+  });
+
+  it("按住按钮时开启减少动效会复位，关闭后可再次按压", async () => {
+    const reduce = systemMotion(false);
+    render(
+      <SwellMotionProvider>
+        <RippleButton>按压</RippleButton>
+      </SwellMotionProvider>,
+    );
+    const button = screen.getByRole("button");
+    fireEvent.pointerDown(button);
+    await waitFor(() => expect(button.style.transform).toContain("scale"));
+    reduce(true);
+    await waitFor(() =>
+      expect(button.style.transform).not.toMatch(/translate|scale/),
+    );
+    fireEvent.pointerUp(button);
+    fireEvent.pointerDown(button);
+    await act(async () => {
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    });
+    expect(button.style.transform).not.toMatch(/translate|scale/);
+    fireEvent.pointerUp(button);
+    reduce(false);
+    fireEvent.pointerDown(button);
+    await waitFor(() => expect(button.style.transform).toContain("scale"));
+    fireEvent.pointerUp(button);
+  });
+
+  it("Input 从减少动效恢复后可触发抖动，再开启时立即复位且不丢失焦点和输入值", async () => {
+    const reduce = systemMotion(true);
+    function example(error = false) {
+      return (
+        <SwellMotionProvider>
+          <Input error={error} />
+        </SwellMotionProvider>
+      );
+    }
+    const { rerender } = render(example());
+    const field = screen.getByRole("textbox");
+    const frame = field.parentElement!;
+    field.focus();
+    fireEvent.change(field, { target: { value: "保留" } });
+    reduce(false);
+    rerender(example(true));
+    await waitFor(() => expect(frame.style.transform).toContain("translateX"), {
+      interval: 10,
+    });
+    reduce(true);
+    await waitFor(() => expect(frame.style.transform).toBe("none"));
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("保留");
+  });
 });

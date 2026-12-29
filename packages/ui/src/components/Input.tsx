@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
 import {
   useEffect,
   useImperativeHandle,
@@ -44,6 +44,10 @@ export function Input({
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!, []);
   const reduced = useMotionPreference();
+  const shake = {
+    duration: reduced ? 0 : 0.26,
+    reduceMotion: reduced,
+  } satisfies AnimationOptions;
   const [filled, setFilled] = useState(() => !!String(defaultValue ?? ""));
   const canClear =
     clearable &&
@@ -78,14 +82,14 @@ export function Input({
         "sw-box swell:inline-flex swell:min-w-0 swell:items-center swell:gap-2 swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-muted swell:transition-colors",
         sizes[size],
         error
-          ? "swell:border-sw-danger"
+          ? "swell:border-sw-danger swell:focus-within:outline-2 swell:focus-within:outline-offset-2 swell:focus-within:outline-sw-accent"
           : "swell:border-sw-line swell:focus-within:border-sw-accent",
         disabled && "swell:opacity-55",
         className,
       )}
       initial={false}
       animate={{ x: error && !reduced ? [0, -3, 3, -2, 1, 0] : 0 }}
-      transition={{ duration: reduced ? 0 : 0.26 }}
+      transition={shake}
     >
       {prefix}
       <input

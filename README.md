@@ -39,10 +39,56 @@ export function App() {
 - `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。共用的 `SwellMotionProps` 包含 `initial`、`animate`、`exit`、`whileHover`、`whileTap`、`layout`、`onTap` 和 `transition`。`transition.ease` 可传 `"easeOut"` 等标准缓动名或四个数字组成的贝塞尔曲线参数。
 - 内部 Tailwind 工具类使用 `swell:` 前缀。宿主通过 `className` 传入自己的工具类即可覆盖默认布局。
 
+## 按钮材质
+
+打开 Playground 的 `/#button-materials`，切换顶部四种材质可同步预览 12 个样例和下方的按钮场景。点样例查看并复制写法。保存、收藏和对齐方式会保留自身状态，其余示例只演示交互，不执行实际业务操作。旧入口 `/#glass-button` 保持独立的同帧对照。
+
+`Button`、`ShimmerButton`、`RippleButton`、`CopyButton` 和 `ButtonGroup` 都支持 `material?: ButtonMaterial`。用 `variant` 选择样式，`size` 控制尺寸，材质只决定表面效果。
+
+| material  | 效果                                                               |
+| --------- | ------------------------------------------------------------------ |
+| `default` | 使用原有按钮配色和投影，不加背景滤镜                               |
+| `frosted` | 磨砂，强化模糊并提高底色不透明度                                   |
+| `glass`   | 透明玻璃，轻微柔化背景，按下时触点亮起                             |
+| `liquid`  | 真实位移背景像素，保留文字、图标和触点反馈，不支持时回退到 `glass` |
+
+```tsx
+import {
+  Button,
+  ButtonGroup,
+  CopyButton,
+  RippleButton,
+  type ButtonMaterial,
+} from "@swell/ui";
+
+export function Actions({ material }: { material: ButtonMaterial }) {
+  return (
+    <>
+      <Button variant="raised" material={material}>
+        保存
+      </Button>
+      <RippleButton variant="cta" material={material}>
+        下一步
+      </RippleButton>
+      <ButtonGroup material={material} aria-label="文档操作">
+        <Button variant="clean">预览</Button>
+        <CopyButton text="文档标题" aria-label="复制标题" />
+      </ButtonGroup>
+    </>
+  );
+}
+```
+
+非默认的 `ButtonGroup` 材质优先，外层共用一次滤镜，内部按钮各自处理点击、键盘、选中和禁用。组上省略材质或传 `default` 时由每个按钮决定。单个按钮显式传入的 `material` 优先于旧写法。省略时仅 `variant="glass"` 默认为透明玻璃，加 `refraction` 等价于 `material="liquid"`。其他样式省略材质时保持原有表现。
+
 ## 场景按钮
 
-Playground 选择「按钮与微交互」，在「Button」右上角切换样式，也可以直接操作三个场景。
+Playground 选择「按钮与微交互」，在「Button」右上角切换样式，也可以直接操作以下场景。
 
+- **Liquid Glass Button**。打开 Playground 的 `/#glass-button`，在同一帧切换「原版」与「真实折射」，观察斜线穿过胶囊边缘的位置。按住查看触点高光，松手播放或暂停光波，点圆形图标切换封面。减少动态效果时只保留静态按压反馈。
+  - `<Button variant="glass">播放</Button>` 默认只柔化背景，用高光和阴影模拟弧边。圆形图标按钮传 `size="icon"` 和 `aria-label`，容器的 `data-theme` 应匹配背景明暗。
+  - `<Button variant="glass" refraction>播放</Button>` 用 SVG `feDisplacementMap` 对按钮背后的实时像素重新采样，文字与图标不参与位移。无需提供背景图片，效果受 CSS 背景滤镜的采样范围限制。按元素尺寸和左上圆角生成统一圆角矩形、胶囊或圆形位移图，不支持任意路径或不对称圆角。
+  - 对比示例默认请求折射。目前保守限定支持 SVG 背景滤镜的 Chromium 环境，需允许加载本地 `data:` 图片。其他内核、位移图加载失败或按钮面积超过 262144 平方 CSS 像素时回退到原版，无法使用背景滤镜时加深底色。
 - **文件上传**。点「换一张」切换示例图片，再点「上传图片」体验 `variant="raised"` 的轻立体按压、文字扫光和完成反馈。示例只用计时器模拟上传。实际接入由业务传入 `loading` 和 `success`，提供 `startIcon` 时只替换前置图标，省略时沿用整段内容切换。
 - **新手引导**。`variant="cta"` 自带箭头，悬停、键盘聚焦或按压时向前移动。点击逐步浏览，最后可重新体验。
 - **笔记工具栏**。用 `ButtonGroup` 组合独立的 `clean` 按钮，通过 `aria-pressed` 控制选中态。点浮动铅笔修改标题，回车保存，Esc 取消。`variant="floating"` 的位置由宿主布局决定。

@@ -2,17 +2,98 @@ import { useEffect, useRef, useState } from "react";
 import {
   Check,
   FileImage,
+  Images,
+  Pause,
   Pencil,
   Pin,
+  Play,
   Shuffle,
   Star,
   Upload,
 } from "lucide-react";
-import { Button, ButtonGroup, CopyButton, Input } from "@swell/ui";
+import {
+  type ButtonMaterial,
+  AnimatedTabs,
+  Button,
+  ButtonGroup,
+  CopyButton,
+  Input,
+} from "@swell/ui";
+
+const glassModes = [
+  { value: "original", label: "原版" },
+  { value: "refraction", label: "真实折射" },
+] as const;
+
+export function GlassButtonDemo() {
+  const [playing, setPlaying] = useState(false);
+  const [light, setLight] = useState(false);
+  const [mode, setMode] =
+    useState<(typeof glassModes)[number]["value"]>("refraction");
+  const refract = mode === "refraction";
+  const Playback = playing ? Pause : Play;
+  useEffect(() => {
+    // 开发服务器加载 React 后才有锚点，支持直接打开按钮预览。
+    if (location.hash === "#glass-button")
+      document.getElementById("glass-button")?.scrollIntoView();
+  }, []);
+  return (
+    <div
+      id="glass-button"
+      className="glass-cover"
+      data-theme={light ? "light" : "dark"}
+      data-playing={playing}
+    >
+      <div aria-hidden="true" className="cover-grid" />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 270"
+        preserveAspectRatio="none"
+        className="cover-waves"
+      >
+        {Array.from({ length: 32 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-80 ${170 + i * 5} C70 ${-120 + i * 10} 180 ${355 - i * 8} 310 ${70 + i * 3} S470 ${85 + i * 5} 480 145`}
+          />
+        ))}
+      </svg>
+      <Button
+        variant="glass"
+        refraction={refract}
+        size="lg"
+        aria-label={playing ? "暂停光波" : "播放光波"}
+        onClick={() => setPlaying(!playing)}
+      >
+        <Playback fill="currentColor" />
+        {playing ? "暂停" : "播放"}
+      </Button>
+      <Button
+        variant="glass"
+        refraction={refract}
+        size="icon"
+        aria-label="切换封面背景"
+        title="切换封面背景"
+        onClick={() => setLight(!light)}
+      >
+        <Images />
+      </Button>
+      <div className="glass-compare">
+        <AnimatedTabs
+          aria-label="玻璃效果对比"
+          items={glassModes}
+          value={mode}
+          onValueChange={setMode}
+        />
+        <span role="status">折射不可用，已显示原版</span>
+      </div>
+    </div>
+  );
+}
 
 const files = ["海岛日落.jpg", "山间薄雾.jpg", "海岸公路.jpg"];
 
-export function UploadDemo() {
+export function UploadDemo({ material }: { material?: ButtonMaterial }) {
   const [file, setFile] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   useEffect(() => {
@@ -40,6 +121,7 @@ export function UploadDemo() {
       </div>
       <div className="sample-actions">
         <Button
+          material={material}
           variant="clean"
           disabled={status === "loading"}
           onClick={() => {
@@ -50,6 +132,7 @@ export function UploadDemo() {
           <Shuffle /> 换一张
         </Button>
         <Button
+          material={material}
           variant="raised"
           startIcon={<Upload />}
           loading={status === "loading"}
@@ -69,7 +152,7 @@ const tips = [
   "切换深浅色，对比质感",
 ];
 
-export function GuideDemo() {
+export function GuideDemo({ material }: { material?: ButtonMaterial }) {
   const [step, setStep] = useState(0);
   return (
     <div className="action-sample">
@@ -88,6 +171,7 @@ export function GuideDemo() {
       </svg>
       <span aria-live="polite">{tips[step]}</span>
       <Button
+        material={material}
         variant="cta"
         size="lg"
         onClick={() => setStep((step + 1) % tips.length)}
@@ -103,7 +187,7 @@ export function GuideDemo() {
   );
 }
 
-export function NoteDemo() {
+export function NoteDemo({ material }: { material?: ButtonMaterial }) {
   const [title, setTitle] = useState("周末灵感集");
   const [draft, setDraft] = useState<string | null>(null);
   const [starred, setStarred] = useState(true);
@@ -148,7 +232,7 @@ export function NoteDemo() {
         />
       )}
       <div className="row">
-        <ButtonGroup aria-label="笔记操作">
+        <ButtonGroup material={material} aria-label="笔记操作">
           <Button
             variant="clean"
             size="icon"
@@ -178,6 +262,7 @@ export function NoteDemo() {
           />
         </ButtonGroup>
         <Button
+          material={material}
           ref={edit}
           variant="floating"
           size="icon"

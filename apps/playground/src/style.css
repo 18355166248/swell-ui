@@ -188,7 +188,7 @@ h1 span {
 }
 .hero-actions [data-variant="outline"],
 .counter-actions button,
-.example [data-variant="outline"] {
+.example [data-variant="outline"][data-material="default"] {
   background: color-mix(in srgb, var(--sheet) 83%, transparent);
   border: 1px solid #7081a027;
   box-shadow:
@@ -197,7 +197,7 @@ h1 span {
 }
 .hero-actions [data-variant="outline"]:hover,
 .counter-actions button:hover,
-.example [data-variant="outline"]:hover {
+.example [data-variant="outline"][data-material="default"]:hover {
   background: var(--sheet);
 }
 .counter {
@@ -511,10 +511,140 @@ h3 {
   min-width: 144px;
   height: 46px;
 }
-.save:not([data-variant="cta"], [data-variant="floating"]) {
+.save:not(
+  [data-variant="cta"],
+  [data-variant="floating"],
+  [data-variant="glass"]
+) {
   border-radius: 14px;
 }
-.save[data-variant="primary"] {
+.demo.glass-player {
+  min-height: 300px;
+  color: white;
+  border-color: transparent;
+  background: #10205c;
+}
+.glass-player p {
+  color: inherit;
+}
+.glass-player:has(.glass-cover[data-theme="light"]) {
+  color: #38152e;
+}
+.glass-cover {
+  position: absolute;
+  inset: 0;
+  scroll-margin-top: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 20px;
+  background:
+    radial-gradient(ellipse at 7% 58%, #09b9df, transparent 44%),
+    radial-gradient(ellipse at 90% 45%, #9837fa, transparent 46%),
+    linear-gradient(140deg, #101d53, #1640b2 44%, #201050 84%);
+}
+.cover-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.47;
+  mask-image: linear-gradient(
+    transparent 15%,
+    black 34%,
+    black 57%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+.cover-grid::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background:
+    linear-gradient(90deg, currentColor 2px, transparent 2px),
+    linear-gradient(currentColor 2px, transparent 2px);
+  background-size: 24px 24px;
+  background-position: calc(50% + 2px) calc(50% - 7px);
+  transform: rotate(-24deg);
+}
+.glass-cover[data-theme="light"] .cover-grid {
+  opacity: 0.32;
+}
+.glass-compare {
+  position: absolute;
+  bottom: 54px;
+}
+.glass-compare .sw-tabs {
+  display: none;
+  background: color-mix(in srgb, var(--sw-surface) 75%, transparent);
+}
+.glass-compare .sw-tabs button {
+  color: var(--sw-ink);
+}
+.glass-compare .sw-indicator {
+  background: var(--sw-primary);
+}
+.glass-compare .sw-tabs [aria-pressed="true"] {
+  color: var(--sw-inverse);
+}
+.glass-compare [role="status"] {
+  display: block;
+  padding-block: 10px;
+}
+.glass-cover:not(:has([data-sw-lens-fallback])) .sw-tabs {
+  display: inline-flex;
+}
+.glass-cover:not(:has([data-sw-lens-fallback])) [role="status"] {
+  display: none;
+}
+.glass-cover[data-theme="light"] {
+  background:
+    radial-gradient(ellipse at 0 60%, #ff9071, transparent 48%),
+    radial-gradient(ellipse at 80% 46%, #f594c5, transparent 50%),
+    linear-gradient(140deg, #fff1cc, #ffdbbb 45%, #f9c6cb 84%);
+}
+.cover-waves {
+  position: absolute;
+  overflow: visible;
+  width: 120%;
+  height: 100%;
+  fill: none;
+  stroke: #fff4;
+  stroke-width: 0.8;
+  pointer-events: none;
+}
+.glass-cover .sw-button {
+  height: 60px;
+  min-width: 60px;
+  font-weight: 600;
+}
+.glass-cover[data-theme="dark"] .sw-button {
+  color: white;
+  text-shadow: 0 1px 4px #11155280;
+}
+.glass-cover[data-theme="dark"] .sw-button .lucide {
+  filter: drop-shadow(0 1px 2px #11155270);
+}
+.glass-cover .sw-button:first-of-type {
+  min-width: 146px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-waves {
+    animation: cover-drift 4s ease-in-out infinite alternate paused;
+  }
+  .glass-cover[data-playing="true"] .cover-waves {
+    animation-play-state: running;
+  }
+}
+@keyframes cover-drift {
+  from {
+    transform: translateX(-8%) scaleY(0.8);
+  }
+  to {
+    transform: translateX(8%) scaleY(1.25);
+  }
+}
+.save[data-variant="primary"][data-material="default"] {
   background: linear-gradient(#407dff, #1856e7);
   color: white;
   box-shadow:

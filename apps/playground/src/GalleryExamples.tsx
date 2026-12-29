@@ -16,6 +16,7 @@ import {
   Keyboard,
 } from "lucide-react";
 import {
+  type ButtonMaterial,
   BlurText,
   Button,
   Drawer,
@@ -230,9 +231,9 @@ export function ShineDemo() {
   );
 }
 
-export function RippleDemo() {
+export function RippleDemo({ material }: { material?: ButtonMaterial }) {
   return (
-    <RippleButton size="lg">
+    <RippleButton size="lg" material={material}>
       <Waves />
       触发波纹
     </RippleButton>

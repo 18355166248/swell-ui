@@ -61,8 +61,12 @@ try {
     `
     import "@swell/ui/styles.css";
     import { createRef } from "react";
+    import type { ButtonMaterial } from "@swell/ui";
     import { Input, Select, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent, BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, Card, ClickSpark, CopyButton, Magnetic, NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring } from "@swell/ui";
 
+    const material: ButtonMaterial = "liquid";
+    // @ts-expect-error 未定义的材质应当在消费侧被拒绝
+    const invalid = <Button material="mirror" />;
     function Notify() {
       const {toast, dismiss} = useToast();
       return <Button onClick={() => {
@@ -88,6 +92,14 @@ try {
           <Button variant="raised" startIcon={<svg />} loading>上传</Button>
           <Button variant="cta">继续</Button>
           <Button variant="floating" size="icon" aria-label="新建" />
+          <Button variant="glass" refraction onPointerDown={event => event.currentTarget.focus()}>播放</Button>
+          <Button material="default" variant="ghost">默认</Button>
+          <ShimmerButton material="frosted">生成</ShimmerButton>
+          <RippleButton variant="cta" material="glass">下一步</RippleButton>
+          <ButtonGroup material={material} aria-label="素材">
+            <Button material={material} variant="raised">保存</Button>
+            <CopyButton material={material} text="示例" />
+          </ButtonGroup>
         </Card>
         <SpotlightCard radius={180} color="#89abff" ref={createRef<HTMLDivElement>()}>
           <BorderBeam duration={6} size={100} />
@@ -167,6 +179,10 @@ try {
   );
   for (const selector of [
     ".sw-button-group",
+    ".sw-glass-button",
+    ".sw-material",
+    ".sw-segment",
+    "--sw-lens",
     ".sw-cta-arrow",
     ".sw-inline-feedback",
     ".sw-shiny-text",

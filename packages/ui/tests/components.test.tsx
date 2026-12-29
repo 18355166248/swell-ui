@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fillLensMap } from "../src/components/GlassRefraction.js";
 import {
   AnimatedTabs,
   SwellMotionProvider,
@@ -51,6 +52,251 @@ import {
 } from "../src/index.js";
 
 describe("Button", () => {
+  it("显式材质优先于旧版玻璃写法，默认材质保留原样式", () => {
+    const { rerender } = render(
+      <Button variant="glass" refraction>
+        播放
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "播放" });
+    expect(button).toHaveAttribute("data-material", "liquid");
+    for (const material of ["frosted", "glass", "default"] as const) {
+      rerender(
+        <Button variant="glass" refraction material={material}>
+          播放
+        </Button>,
+      );
+      expect(button).toHaveAttribute("data-material", material);
+      expect(button).not.toHaveAttribute("material");
+      expect(button.querySelector("[data-sw-lens-fallback]")).toBeNull();
+    }
+    expect(button).not.toHaveClass("sw-material");
+    rerender(<Button variant="raised">保存</Button>);
+    const original = button.className;
+    rerender(
+      <Button variant="raised" material="default">
+        保存
+      </Button>,
+    );
+    expect(button.className).toBe(original);
+  });
+
+  it("所有按钮样式可以独立使用材质，不改变状态、形状标记和 CTA 箭头", () => {
+    const { rerender } = render(<Button>开始</Button>);
+    const button = screen.getByRole("button");
+    for (const variant of [
+      "primary",
+      "secondary",
+      "clean",
+      "outline",
+      "ghost",
+      "danger",
+      "cta",
+      "raised",
+      "floating",
+      "shimmer",
+      "glass",
+    ] as const) {
+      rerender(
+        <Button variant={variant} material="liquid" loading>
+          开始
+        </Button>,
+      );
+      expect(button).toHaveAttribute("data-variant", variant);
+      expect(button).toHaveClass("sw-material", "sw-glass-button");
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button.querySelector(".sw-cta-arrow") !== null).toBe(
+        variant === "cta",
+      );
+      expect(button.classList.contains("sw-shimmer")).toBe(
+        variant === "shimmer",
+      );
+    }
+  });
+
+  it("按钮组只渲染一个折射层，切换材质保留焦点、分段禁用与波纹", () => {
+    const click = vi.fn();
+    function example(material: "liquid" | "frosted" | "default") {
+      return (
+        <ButtonGroup material={material} aria-label="素材操作">
+          <RippleButton variant="glass" refraction onClick={click}>
+            预览
+          </RippleButton>
+          <ShimmerButton disabled onClick={click}>
+            生成
+          </ShimmerButton>
+          <CopyButton material="liquid" text="素材" />
+        </ButtonGroup>
+      );
+    }
+    const { rerender } = render(example("liquid"));
+    const group = screen.getByRole("group");
+    const button = screen.getByRole("button", { name: "预览" });
+    expect(group.querySelectorAll("[data-sw-lens-fallback]")).toHaveLength(1);
+    expect(group.querySelectorAll(".sw-segment")).toHaveLength(3);
+    expect(button.querySelector("[data-sw-lens-fallback]")).toBeNull();
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "生成" }));
+    expect(click).toHaveBeenCalledOnce();
+    expect(button.querySelector(".sw-ripple")).toBeInTheDocument();
+    rerender(example("frosted"));
+    expect(button).toHaveFocus();
+    expect(group.querySelector("[data-sw-lens-fallback]")).toBeNull();
+    rerender(example("default"));
+    expect(button).toHaveFocus();
+    expect(group.querySelectorAll("[data-sw-lens-fallback]")).toHaveLength(2);
+  });
+
+  it("折射跟踪含内边距的按钮和分组外框，切换材质后停止观察", () => {
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Chrome/130");
+    vi.stubGlobal("CSS", { supports: () => true });
+    vi.stubGlobal("SVGFEDisplacementMapElement", class {});
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const example = (material: "liquid" | "glass") => (
+        <>
+          <Button material={material}>播放</Button>
+          <ButtonGroup aria-label="操作" material={material}>
+            <Button>保存</Button>
+          </ButtonGroup>
+        </>
+      );
+      const { rerender } = render(example("liquid"));
+      const button = screen.getByRole("button", { name: "播放" });
+      expect(observe).toHaveBeenCalledWith(button, { box: "border-box" });
+      expect(observe).toHaveBeenCalledWith(screen.getByRole("group"), {
+        box: "border-box",
+      });
+      rerender(example("glass"));
+      expect(disconnect).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("小圆角矩形的折射集中在边缘，内部保持中性", () => {
+    const data = new Uint8ClampedArray(120 * 48 * 4);
+    fillLensMap(data, 120, 48, 10);
+    expect(data[(24 * 120 + 10) * 4]).toBe(128);
+    expect(data[(24 * 120 + 1) * 4]).toBeGreaterThan(180);
+  });
+
+  it.each([120, 48])("宽 %i 的玻璃位移图中心中性，四边向内采样", (width) => {
+    const height = 48;
+    const data = new Uint8ClampedArray(width * height * 4);
+    fillLensMap(data, width, height);
+    function offset(x: number, y: number) {
+      const i = (y * width + x) * 4;
+      return [data[i] - 128, data[i + 1] - 128];
+    }
+    const cx = width / 2;
+    const cy = height / 2;
+    expect(offset(cx, cy).every((v) => Math.abs(v) <= 1)).toBe(true);
+    expect(offset(0, cy)[0]).toBeGreaterThan(100);
+    expect(offset(width - 1, cy)[0]).toBeLessThan(-100);
+    expect(offset(cx, 0)[1]).toBeGreaterThan(100);
+    expect(offset(cx, height - 1)[1]).toBeLessThan(-100);
+    expect(offset(7, 7).every((v) => v > 60)).toBe(true);
+  });
+
+  it("玻璃默认不加载位移图，不支持折射时保持可操作，普通按钮忽略此选项", () => {
+    const click = vi.fn();
+    const { rerender } = render(<Button variant="glass">播放</Button>);
+    const button = screen.getByRole("button", { name: "播放" });
+    expect(button.querySelector("svg")).toBeNull();
+    rerender(
+      <Button variant="glass" refraction onClick={click}>
+        播放
+      </Button>,
+    );
+    expect(button.querySelector("[data-sw-lens-fallback]")).toBeInTheDocument();
+    expect(button).not.toHaveAttribute("data-sw-refraction");
+    expect(button).not.toHaveAttribute("refraction");
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledOnce();
+    rerender(<Button refraction>播放</Button>);
+    expect(button.querySelector("svg")).toBeNull();
+    expect(button).toHaveAttribute("data-variant", "primary");
+  });
+
+  it("玻璃按钮按可见边界定位触点，释放捕获时清除高光并保留事件", () => {
+    const down = vi.fn();
+    const release = vi.fn();
+    const click = vi.fn();
+    const { rerender } = render(
+      <Button
+        variant="glass"
+        onPointerDown={down}
+        onLostPointerCapture={release}
+        onClick={click}
+      >
+        播放
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "播放" });
+    const bounds = vi
+      .spyOn(button, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(10, 20, 100, 40));
+    const touch = () =>
+      fireEvent(
+        screen.getByText("播放"),
+        Object.assign(
+          new MouseEvent("pointerdown", {
+            bubbles: true,
+            clientX: 35,
+            clientY: 50,
+          }),
+          { pointerType: "touch", isPrimary: true },
+        ),
+      );
+    touch();
+    expect(down).toHaveBeenCalledOnce();
+    expect(button.style.getPropertyValue("--sw-glass-point")).toBe("25% 75%");
+    expect(button).toHaveAttribute("data-sw-glass-touch");
+    fireEvent.lostPointerCapture(screen.getByText("播放"));
+    expect(button).not.toHaveAttribute("data-sw-glass-touch");
+    expect(release).toHaveBeenCalledOnce();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledOnce();
+
+    touch();
+    rerender(
+      <Button material="frosted" onLostPointerCapture={release}>
+        播放
+      </Button>,
+    );
+    fireEvent.lostPointerCapture(button);
+    rerender(<Button material="glass">播放</Button>);
+    expect(button).not.toHaveAttribute("data-sw-glass-touch");
+    expect(release).toHaveBeenCalledTimes(2);
+
+    for (const props of [{ disabled: true }, { loading: true }]) {
+      rerender(
+        <Button variant="glass" {...props} onClick={click}>
+          播放
+        </Button>,
+      );
+      expect(button).toBeDisabled();
+      bounds.mockClear();
+      touch();
+      expect(bounds).not.toHaveBeenCalled();
+      expect(button).not.toHaveAttribute("data-sw-glass-touch");
+      fireEvent.click(button);
+      expect(click).toHaveBeenCalledOnce();
+    }
+  });
+
   it("公开的 ShimmerButton 默认启用流光并透传按钮属性", () => {
     const click = vi.fn();
     const { rerender } = render(
@@ -254,6 +500,28 @@ describe("CopyButton", () => {
       value: writeText ? { writeText } : undefined,
     });
   }
+  it("待复制期间切换材质不重复写入，完成状态保留到复位", async () => {
+    let resolve!: () => void;
+    const write = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+    );
+    clipboard(write);
+    const { rerender } = render(<CopyButton material="frosted" text="按钮" />);
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+    rerender(<CopyButton material="liquid" text="按钮" />);
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(write).toHaveBeenCalledOnce();
+    await act(async () => resolve());
+    expect(button).toHaveAccessibleName("已复制");
+    rerender(<CopyButton material="glass" text="按钮" />);
+    expect(button).toHaveAttribute("data-status", "success");
+  });
+
   it("写入剪贴板后再回调，并按指定时间复位", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     clipboard(writeText);

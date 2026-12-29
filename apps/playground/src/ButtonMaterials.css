@@ -1,0 +1,181 @@
+.material-lab {
+  scroll-margin-top: 100px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--panel-shadow);
+  background: var(--sheet);
+  overflow: hidden;
+}
+.material-head,
+.material-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  gap: 14px;
+}
+.material-head h3 {
+  font-size: 20px;
+}
+.material-head p,
+.material-lab > p {
+  font-size: 13px;
+  color: var(--sub);
+}
+.material-head .sw-tabs {
+  background: var(--sw-soft);
+}
+.material-head .sw-indicator {
+  background: var(--sw-primary);
+}
+.material-head .sw-tabs [aria-pressed="true"] {
+  color: var(--sw-inverse);
+}
+.material-stage {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 38px 10px;
+  padding: 38px 24px;
+  background:
+    radial-gradient(ellipse 43% 135% at 86% 120%, #ffa29b, transparent),
+    radial-gradient(ellipse 50% 90% at 23% 15%, #78d9ff, transparent),
+    linear-gradient(120deg, #c1e7ff 18%, #a1bfff 48%, #d7c2ff 70%, #ffe3cb);
+}
+[data-theme="dark"] .material-stage {
+  background:
+    radial-gradient(ellipse 43% 135% at 86% 120%, #b73359, transparent),
+    radial-gradient(ellipse 50% 90% at 23% 15%, #056990, transparent),
+    linear-gradient(120deg, #102247 18%, #153b8b 48%, #422882 70%, #351747);
+}
+.material-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      68deg,
+      transparent 0,
+      currentColor 0.65px 1.65px,
+      transparent 2.3px 24px
+    ),
+    repeating-linear-gradient(
+      -22deg,
+      transparent 0,
+      currentColor 0.65px 1.65px,
+      transparent 2.3px 24px
+    );
+  opacity: 0.15;
+}
+.material-tide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.3;
+  opacity: 0.14;
+}
+.material-sample {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.material-sample > div {
+  display: flex;
+  height: 46px;
+  align-items: center;
+}
+.material-sample > div > .sw-button:not([data-variant="floating"]) {
+  min-width: 114px;
+  height: 46px;
+}
+.material-sample [data-variant="floating"] {
+  width: 46px;
+  height: 46px;
+}
+.material-sample code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow: 0 1px 2px var(--sw-surface);
+}
+.material-sample[data-selected="true"] code::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 0 -11px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.material-code {
+  padding-block: 12px;
+}
+.material-code code {
+  font-size: 13px;
+  color: var(--sw-ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.material-lab > p {
+  padding: 0 24px 12px;
+}
+.material-fallback {
+  display: none;
+}
+.material-lab:has([data-sw-lens-fallback]) .material-fallback {
+  display: block;
+}
+@media (max-width: 950px) {
+  .material-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 24px 14px;
+    gap: 20px 8px;
+  }
+}
+@media (max-width: 840px) {
+  .material-lab {
+    scroll-margin-top: 148px;
+  }
+}
+@media (max-width: 680px) {
+  .material-head {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px;
+  }
+  .material-head > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .material-head p {
+    font-size: 11px;
+  }
+  .material-head h3 {
+    font-size: 17px;
+  }
+  .material-head .sw-tabs button {
+    flex: 1;
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+  .material-code {
+    padding: 10px 14px;
+  }
+  .material-code code {
+    font-size: 12px;
+  }
+}
+@media (max-width: 470px) {
+  .material-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 10px;
+  }
+}

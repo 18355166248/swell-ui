@@ -32,6 +32,42 @@ async function checkNarrowIsland() {
   assert.deepEqual(result, { wraps: true, fits: true });
 }
 
+async function checkBeamTransition() {
+  const result = await page.evaluate(async () => {
+    const root = document.querySelector(".sync-beams");
+    const target = root.querySelector(":scope > span:last-child");
+    const path = root.querySelector(":scope > svg:nth-of-type(2) > path");
+    const center = () => {
+      const rect = target.getBoundingClientRect();
+      return rect.left + rect.width / 2 - root.getBoundingClientRect().left;
+    };
+    const initial = center();
+    const original = target.style.cssText;
+    try {
+      target.style.transition = "transform 200ms linear";
+      target.style.transform = "translateX(-70px)";
+      const transition = target
+        .getAnimations()
+        .find((animation) => animation.transitionProperty === "transform");
+      if (!transition) throw new Error("端点没有启动 CSS 过渡");
+      await transition.finished;
+      // 让过渡结束事件触发合帧测量，再等待 React 提交 SVG 路径。
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return {
+        initial,
+        final: center(),
+        end: path.getPointAtLength(path.getTotalLength()).x,
+      };
+    } finally {
+      target.style.cssText = original;
+    }
+  });
+  console.log("CSS 过渡后的节点与光束终点", result);
+  assert.ok(Math.abs(result.initial - result.final - 70) < 0.5);
+  assert.ok(Math.abs(result.end - result.final) < 0.5);
+}
+
 try {
   await motion("no-preference");
   await page.reload();
@@ -40,6 +76,7 @@ try {
     document.querySelector("#interactions").scrollIntoView(),
   );
   await page.snapshot();
+  await checkBeamTransition();
   const shelf = 'button[aria-label="书架"]';
   await page.hover(shelf);
   await page.waitForSelector('[role="tooltip"]');

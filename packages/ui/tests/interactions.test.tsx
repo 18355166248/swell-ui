@@ -383,6 +383,28 @@ it("等尺寸端点通过 style 和 class 移位时更新路径，卸载取消�
   expect(beam.observed.size).toBe(0);
 });
 
+it.each(["transitionend", "transitioncancel", "animationend"])(
+  "%s 后按端点最终位置重测，卸载时解除监听",
+  async (type) => {
+    const beam = renderMovingBeam("same");
+    const node = beam.toRef.current!;
+    const root = node.parentElement!;
+    // JSDOM 不执行 CSS 时间线，模拟样式变更帧仍在起点、结束时才到达新位置。
+    node.style.transform = "translateX(-70px)";
+    await nextBeamFrame();
+    expect(beam.path()).toBe("M 5 5 Q 75 5 145 5");
+    node.getBoundingClientRect = () => new DOMRect(70, 0, 10, 10);
+    fireEvent(node, new Event(type, { bubbles: true }));
+    await nextBeamFrame();
+    expect(beam.path()).toBe("M 5 5 Q 40 5 75 5");
+
+    beam.unmount();
+    const request = vi.spyOn(window, "requestAnimationFrame");
+    root.dispatchEvent(new Event(type));
+    expect(request).not.toHaveBeenCalled();
+  },
+);
+
 it("切换偏好时，背景、滚动节点与透视卡片同时恢复静态", async () => {
   const reduce = motionPreference();
   const { container } = render(

@@ -85,10 +85,15 @@ export function AnimatedBeam({
       attributes: true,
       attributeFilter: ["style", "class"],
     });
+    // CSS 过渡或动画只在起始帧改动样式，结束或取消时再按实际位置校准。
+    const motionEvents = ["transitionend", "transitioncancel", "animationend"];
+    for (const type of motionEvents) container.addEventListener(type, schedule);
     window.addEventListener("resize", schedule);
     return () => {
       mutations.disconnect();
       resize?.disconnect();
+      for (const type of motionEvents)
+        container.removeEventListener(type, schedule);
       window.removeEventListener("resize", schedule);
       if (frame !== undefined) cancelAnimationFrame(frame);
     };

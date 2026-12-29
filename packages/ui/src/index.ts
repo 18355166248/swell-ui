@@ -1,5 +1,8 @@
 export {
   Button,
+  ButtonGroup,
+  type ButtonGroupProps,
+  type ButtonMaterial,
   ShimmerButton,
   type ButtonProps,
   type ShimmerButtonProps,

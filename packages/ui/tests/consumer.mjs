@@ -55,7 +55,7 @@ try {
     ContextMenuSeparator, ContextMenuItem, ContextMenuPortal, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent,
     Input, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
     DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent,
-    BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, Card, ClickSpark, CopyButton, Magnetic,
+    BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, Card, ClickSpark, CopyButton, Magnetic,
     NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
   } from "@swell/ui";`;
   execFileSync(process.execPath, ["--input-type=module", "--eval", imports], {
@@ -69,7 +69,7 @@ try {
     import "@swell/ui/styles.css";
     import { createRef, type ComponentProps } from "react";
     ${imports}
-    import type { ButtonProps } from "@swell/ui";
+    import type { ButtonMaterial, ButtonProps } from "@swell/ui";
     const anchorRef = createRef<HTMLAnchorElement>();
     const slotted: ButtonProps = {
       asChild: true,
@@ -78,6 +78,8 @@ try {
       onContextMenu: event => event.currentTarget.dataset.menu,
     };
     const inferred: ComponentProps<typeof Button> = {
+      material: "liquid",
+      startIcon: <svg />,
       asChild: true,
       ref: anchorRef,
       onClick: event => event.currentTarget.focus(),
@@ -94,6 +96,9 @@ try {
       onKeyDown: event => event.currentTarget.hash,
     };
 
+    const material: ButtonMaterial = "liquid";
+    // @ts-expect-error 未定义的材质应当在消费侧被拒绝
+    const invalid = <Button material="mirror" />;
     function Notify() {
       const {toast, dismiss} = useToast();
       return <Button onClick={() => {
@@ -112,7 +117,21 @@ try {
             onClick={event => event.currentTarget.focus()}>保存</Button>
           <ShimmerButton ref={createRef<HTMLButtonElement>()} size="sm" onClick={event => event.currentTarget.focus()}>流光</ShimmerButton>
           <Switch aria-label="启用同步" defaultChecked />
-          <CopyButton text="示例" />
+          <ButtonGroup aria-label="快捷操作">
+            <Button variant="clean" aria-pressed={false}>置顶</Button>
+            <CopyButton variant="clean" text="示例" />
+          </ButtonGroup>
+          <Button variant="raised" startIcon={<svg />} loading>上传</Button>
+          <Button variant="cta">继续</Button>
+          <Button variant="floating" size="icon" aria-label="新建" />
+          <Button variant="glass" refraction onPointerDown={event => event.currentTarget.focus()}>播放</Button>
+          <Button material="default" variant="ghost">默认</Button>
+          <ShimmerButton material="frosted">生成</ShimmerButton>
+          <RippleButton variant="cta" material="glass">下一步</RippleButton>
+          <ButtonGroup material={material} aria-label="素材">
+            <Button material={material} variant="raised">保存</Button>
+            <CopyButton material={material} text="示例" />
+          </ButtonGroup>
         </Card>
         <SpotlightCard radius={180} color="#89abff" ref={createRef<HTMLDivElement>()}>
           <BorderBeam duration={6} size={100} />
@@ -239,6 +258,13 @@ try {
   );
   for (const selector of [
     ".swell\\:z-\\[70\\]",
+    ".sw-button-group",
+    ".sw-glass-button",
+    ".sw-material",
+    ".sw-segment",
+    "--sw-lens",
+    ".sw-cta-arrow",
+    ".sw-inline-feedback",
     ".sw-shiny-text",
     ".sw-countdown",
     ".sw-progress-shine",

@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  type ButtonMaterial,
   AnimatedTabs,
   BorderBeam,
   Button,
@@ -32,6 +33,13 @@ import {
   SpotlightCard,
   Switch,
 } from "@swell/ui";
+import {
+  GlassButtonDemo,
+  GuideDemo,
+  NoteDemo,
+  UploadDemo,
+} from "./ButtonExamples.js";
+import { ButtonMaterials } from "./ButtonMaterials.js";
 import { Landscape, Prism } from "./Artwork.js";
 
 import {
@@ -70,8 +78,13 @@ const variants = [
   "default",
   "destructive",
   "link",
+  "clean",
+  "raised",
+  "cta",
+  "floating",
+  "glass",
 ] as const;
-function ButtonDemo() {
+function ButtonDemo({ material }: { material?: ButtonMaterial }) {
   const [variant, setVariant] = useState<(typeof variants)[number]>("primary");
   const [state, setState] = useState<
     "idle" | "hover" | "press" | "loading" | "success"
@@ -98,6 +111,7 @@ function ButtonDemo() {
       </select>
       <Button
         variant={variant}
+        material={material}
         className="save"
         loading={state === "loading"}
         success={state === "success"}
@@ -167,7 +181,13 @@ function SwitchDemo() {
   );
 }
 
-function CopyDemo({ text }: { text: string }) {
+function CopyDemo({
+  text,
+  material,
+}: {
+  text: string;
+  material?: ButtonMaterial;
+}) {
   const [error, setError] = useState(false);
   return (
     <div className="copy-demo">
@@ -176,6 +196,7 @@ function CopyDemo({ text }: { text: string }) {
         <CopyButton
           text={text}
           aria-label="复制参数"
+          material={material}
           onCopyError={() => setError(true)}
           onCopied={() => setError(false)}
         />
@@ -185,11 +206,17 @@ function CopyDemo({ text }: { text: string }) {
   );
 }
 
-function DialogDemo({ text }: { text: string }) {
+function DialogDemo({
+  text,
+  material,
+}: {
+  text: string;
+  material?: ButtonMaterial;
+}) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button variant="outline" material={material}>
           <CodeXml />
           查看代码
           <ArrowUpRight />
@@ -207,7 +234,7 @@ function DialogDemo({ text }: { text: string }) {
 />`}</pre>
         <DialogFooter showCloseButton>
           <DialogClose asChild>
-            <Button>
+            <Button material={material}>
               <Check />
               完成
             </Button>
@@ -300,6 +327,9 @@ export function Gallery({
   category: Category;
   snippet: string;
 }) {
+  const [material, setMaterial] = useState<ButtonMaterial | undefined>(() =>
+    location.hash === "#button-materials" ? "liquid" : undefined,
+  );
   const items: {
     name: string;
     hint: string;
@@ -311,7 +341,14 @@ export function Gallery({
       name: "Button",
       hint: "点击保存，体验五种状态",
       groups: ["controls"],
-      content: <ButtonDemo />,
+      content: <ButtonDemo material={material} />,
+    },
+    {
+      name: "Liquid Glass Button",
+      hint: "切换对比边缘弯折，点图标换背景",
+      groups: ["controls"],
+      content: <GlassButtonDemo />,
+      theme: "glass-player",
     },
     {
       name: "Button Sizes",
@@ -334,29 +371,50 @@ export function Gallery({
       theme: "glass",
     },
     {
+      name: "文件上传",
+      hint: "切换示例图片，模拟上传与完成反馈",
+      groups: ["controls"],
+      content: <UploadDemo material={material} />,
+    },
+    {
+      name: "新手引导",
+      hint: "悬停或聚焦箭头按钮，点击翻页",
+      groups: ["controls"],
+      content: <GuideDemo material={material} />,
+      theme: "guide",
+    },
+    {
+      name: "笔记工具栏",
+      hint: "收藏、置顶、复制，点铅笔改标题",
+      groups: ["controls"],
+      content: <NoteDemo material={material} />,
+    },
+    {
       name: "Switch",
       hint: "按住开关，观察滑块拉伸",
       groups: ["controls", "forms"],
       content: <SwitchDemo />,
+      theme: "compact",
     },
     {
       name: "Copy Button",
       hint: "复制当前弹簧参数",
       groups: ["controls"],
-      content: <CopyDemo text={snippet} />,
+      content: <CopyDemo text={snippet} material={material} />,
+      theme: "wide",
     },
     {
       name: "Dialog",
       hint: "打开面板，按 Esc 关闭",
       groups: ["controls", "feedback"],
-      content: <DialogDemo text={snippet} />,
+      content: <DialogDemo text={snippet} material={material} />,
     },
     {
       name: "Border Beam",
       hint: "切换边缘光束的速度",
       groups: ["cards", "motion"],
       content: <BeamDemo />,
-      theme: "beam",
+      theme: "beam wide",
     },
     {
       name: "Animated Tabs",
@@ -369,6 +427,7 @@ export function Gallery({
       hint: "悬停抬升，点击收藏",
       groups: ["cards"],
       content: <InteractiveDemo />,
+      theme: "compact",
     },
     {
       name: "Input",
@@ -440,7 +499,7 @@ export function Gallery({
       name: "Ripple Button",
       hint: "点击不同位置，观察波纹起点",
       groups: ["controls", "motion"],
-      content: <RippleDemo />,
+      content: <RippleDemo material={material} />,
     },
   ];
   const visible = items.filter(
@@ -452,6 +511,12 @@ export function Gallery({
         <h2>组件画廊</h2>
         <span>{String(visible.length).padStart(2, "0")}</span>
       </div>
+      {(category === "all" || category === "controls") && (
+        <ButtonMaterials
+          material={material ?? "default"}
+          onChange={setMaterial}
+        />
+      )}
       <div className="grid-demos" data-category={category}>
         {visible.map(({ name, hint, content, theme }) => {
           const Shell = theme === "spot" ? SpotlightCard : Card;

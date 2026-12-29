@@ -1,0 +1,19 @@
+README.md
+  s_810735c86649fd::t_25aab728bcca09 3-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "40da17bf9e5d3a3b4376cd795d0424568b5a1bab",
+  "prompts": {},
+  "sessions": {
+    "s_810735c86649fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c8-a407-7d50-bf06-fa0d2e70f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

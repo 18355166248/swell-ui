@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef } from "react";
 
-export function useNoteList(listOpen: boolean) {
+export function useNoteList(
+  listOpen: boolean,
+  selectedId: string | undefined,
+  selectedIndex: number,
+) {
   const list = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLElement>(null);
   const switching = useRef(false);
 
+  // 排序和筛选可能只改变选中项的位置，主题提示等无关更新应保留手动滚动。
   useLayoutEffect(() => {
     const box = list.current;
     const active = box?.querySelector<HTMLElement>('[aria-current="true"]');
@@ -23,6 +28,6 @@ export function useNoteList(listOpen: boolean) {
       ? (active ?? box?.closest("section")?.querySelector("input"))
       : reader.current;
     target?.focus({ preventScroll: true });
-  });
+  }, [listOpen, selectedId, selectedIndex]);
   return { list, reader, switching };
 }

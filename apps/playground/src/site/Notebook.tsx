@@ -180,7 +180,6 @@ export function Notebook({
     filter.route === route
       ? filter
       : { query: "", collection: "全部笔记", listOpen: false };
-  const { list, reader, switching } = useNoteList(listOpen);
   const { toast } = useToast();
   function inCollection(
     note: (typeof notes)[number],
@@ -203,6 +202,11 @@ export function Notebook({
   const results = search(query, collection);
   const current =
     results.find((note) => note.id === (route || "lake")) ?? results[0];
+  const { list, reader, switching } = useNoteList(
+    listOpen,
+    current?.id,
+    results.indexOf(current),
+  );
   useLayoutEffect(() => {
     document.title =
       (current?.title ?? "笔记工作台") + " · 组合预览 · Swell UI";

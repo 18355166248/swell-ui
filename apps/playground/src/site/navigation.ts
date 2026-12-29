@@ -128,17 +128,17 @@ export function useNavigation() {
   }, [hash, expanded]);
 
   useLayoutEffect(() => {
-    if (!expanded && inlineOffset.current && page.id === "site") {
-      window.scrollTo(0, inlineOffset.current);
-      inlineOffset.current = 0;
-    }
-  }, [expanded]);
-  useLayoutEffect(() => {
     if (page.id !== "site") {
       inlineOffset.current = 0;
       setExpanded(false);
+    } else if (expanded) {
+      // 放大时外层已滚回顶部，切页或切换场景前保留原组合视图的位置。
+      scrolls.current.set(hash, inlineOffset.current);
+    } else if (inlineOffset.current) {
+      window.scrollTo(0, inlineOffset.current);
+      inlineOffset.current = 0;
     }
-  }, [page]);
+  }, [expanded, hash, page]);
 
   useLayoutEffect(() => {
     const prior = previous.current;

@@ -30,6 +30,47 @@ async function checkLayout(id) {
   });
   assert.deepEqual(fits, [true, true, true, true], id);
 }
+async function checkExpandedReturn(top) {
+  assert.ok(top > 0);
+  for (const back of [true, false]) {
+    await button("放大预览");
+    await page.waitForSelector('[data-expanded="true"] .project-board');
+    await click('header a[aria-label="组件库"]');
+    await checkLayout("gallery");
+    if (back) await page.evaluate(() => history.back());
+    else await click('header a[aria-label="组合预览"]');
+    await page.waitForSelector('[data-expanded="false"] .project-board');
+    const [hash, restored] = await page.evaluate(() => [
+      location.hash,
+      scrollY,
+    ]);
+    assert.equal(hash, "#site/board");
+    assert.ok(Math.abs(restored - top) < 2, `看板返回 ${top} → ${restored}`);
+    console.log(back ? "浏览器后退" : "顶栏返回", top, restored);
+  }
+}
+async function checkNoteScroll() {
+  await click(".note-back");
+  await page.waitForSelector(
+    '.note-results button:first-child[aria-current="true"]',
+  );
+  await click('.site-dock button[aria-label^="使用"]');
+  await page.waitForSelector('header .site-island[aria-label^="已切换"]');
+  const bottom = await page.evaluate(() => {
+    const list = document.querySelector(".note-results");
+    list.scrollTop = list.scrollHeight;
+    return list.scrollTop;
+  });
+  assert.ok(bottom > 0);
+  await page.waitForSelector('header .site-island[data-state="idle"]');
+  const after = await page.evaluate(
+    () => document.querySelector(".note-results").scrollTop,
+  );
+  assert.equal(after, bottom);
+  console.log("主题提示消失前后", bottom, after);
+  await click('.note-results button[aria-current="true"]');
+  await page.waitForSelector(".note-reader article");
+}
 async function checkExhibits() {
   await page.evaluate(() =>
     document.querySelector(".exhibits").scrollIntoView({ block: "start" }),
@@ -193,6 +234,7 @@ try {
     await click('role:button[name="项目看板"]');
     await page.waitForSelector(".project-board");
     const top = await page.evaluate(() => scrollY);
+    if (width === 375) await checkExpandedReturn(top);
     await button("放大预览");
     await page.waitForFunction(() => !document.querySelector(".site-dock"));
     await page.keyboard.press("Escape");
@@ -203,6 +245,7 @@ try {
     );
     await click('role:button[name="笔记工作台"]');
     await page.waitForSelector(".notebook");
+    if (width === 375) await checkNoteScroll();
     await checkExhibits();
     await checkDiagram();
     await button("前往组件库");

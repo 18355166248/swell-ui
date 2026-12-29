@@ -71,6 +71,50 @@ it("Dock 支持首尾循环、键盘提示和独立点击回调", async () => {
   expect(first).toHaveFocus();
 });
 
+it("Dock 减弱动效期间移动光标，恢复时不会沿用旧图标的缩放", async () => {
+  const reduce = motionPreference();
+  render(
+    <FloatingDock
+      items={[
+        { label: "左", icon: "A" },
+        { label: "右", icon: "B" },
+      ]}
+    />,
+  );
+  const [left, right] = screen.getAllByRole("button");
+  vi.spyOn(left, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 40, 40),
+  );
+  vi.spyOn(right, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(100, 0, 40, 40),
+  );
+  const icon = left.querySelector("span")!;
+  const move = (clientX: number) =>
+    fireEvent(
+      screen.getByRole("group"),
+      new MouseEvent("pointermove", { bubbles: true, clientX }),
+    );
+  move(20);
+  await waitFor(() => expect(icon.style.transform).toContain("scale(1.46)"));
+  reduce(true);
+  move(120);
+  await waitFor(() =>
+    expect(icon.style.transform).not.toMatch(/scale|translate/),
+  );
+  reduce(false);
+  await act(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  expect(icon.style.transform).not.toMatch(/scale|translate/);
+  move(120);
+  await waitFor(() =>
+    expect(right.querySelector("span")!.style.transform).toContain(
+      "scale(1.46)",
+    ),
+  );
+});
+
 it("灵动岛在多状态模式下只请求受控变更，非受控模式从指定状态循环", () => {
   const states = [
     { value: "idle", content: "等待" },
@@ -117,6 +161,23 @@ it("灵动岛兼容展开模式，切换系统动效时保留展开状态", () =
   expect(button).toHaveAttribute("aria-expanded", "false");
 });
 
+it("灵动岛长数字在普通与减弱动效下均允许收缩和任意位置换行", () => {
+  const reduce = motionPreference();
+  const digits = "1234567890".repeat(8);
+  render(
+    <div style={{ width: 160 }}>
+      <DynamicIsland expandedContent="详情">{digits}</DynamicIsland>
+    </div>,
+  );
+  for (const reduced of [false, true]) {
+    reduce(reduced);
+    expect(screen.getByText(digits)).toHaveClass(
+      "swell:min-w-0",
+      "swell:[overflow-wrap:anywhere]",
+    );
+  }
+});
+
 it("卡片详情移入焦点、退出时隔离事件，快速重开恢复焦点", async () => {
   // JSDOM 没有布局；为共享元素投影提供实际的起止矩形。
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
@@ -159,7 +220,7 @@ it("卡片详情移入焦点、退出时隔离事件，快速重开恢复焦点"
   expect(trigger).toHaveFocus();
 });
 
-it("连线居中，尺寸变化重新测量，减弱动效仅保留静态路径，卸载停止观察", () => {
+it("连线居中，尺寸变化重新测量，减弱动效仅保留静态路径，卸载停止观察", async () => {
   const reduce = motionPreference();
   let measure!: () => void;
   const disconnect = vi.fn();
@@ -198,7 +259,8 @@ it("连线居中，尺寸变化重新测量，减弱动效仅保留静态路径�
   vi.spyOn(toRef.current!, "getBoundingClientRect").mockReturnValue(
     new DOMRect(150, 40, 40, 40),
   );
-  act(() => measure());
+  measure();
+  await nextBeamFrame();
   expect(container.querySelector("path")).toHaveAttribute(
     "d",
     "M 20 20 Q 90 10 160 40",
@@ -211,6 +273,114 @@ it("连线居中，尺寸变化重新测量，减弱动效仅保留静态路径�
   expect(container.querySelector("animate")).toBeInTheDocument();
   unmount();
   expect(disconnect).toHaveBeenCalled();
+});
+
+function renderMovingBeam(initialKey: string | null) {
+  const observed = new Set<Element>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(node: Element) {
+        observed.add(node);
+      }
+      unobserve(node: Element) {
+        observed.delete(node);
+      }
+      disconnect() {
+        observed.clear();
+      }
+    },
+  );
+  const containerRef = createRef<HTMLDivElement>();
+  const fromRef = createRef<HTMLSpanElement>();
+  const toRef = createRef<HTMLSpanElement>();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const left = this.classList.contains("near")
+        ? 70
+        : parseFloat(this.style.left) || 0;
+      return new DOMRect(left, 0, 10, 10);
+    },
+  );
+  function example(key: string | null, left = 140) {
+    return (
+      <div ref={containerRef}>
+        <AnimatedBeam
+          containerRef={containerRef}
+          fromRef={fromRef}
+          toRef={toRef}
+          curvature={0}
+        />
+        <span ref={fromRef} />
+        {key && <span key={key} ref={toRef} style={{ left }} />}
+      </div>
+    );
+  }
+  const { container, rerender, unmount } = render(example(initialKey));
+  return {
+    observed,
+    toRef,
+    update: (key: string | null, left?: number) => rerender(example(key, left)),
+    path: () => container.querySelector("path")?.getAttribute("d"),
+    unmount,
+  };
+}
+
+// 先让 MutationObserver 收到本次 DOM 变更，再等合帧测量提交。
+async function nextBeamFrame() {
+  await act(async () => {
+    await Promise.resolve();
+    await new Promise(requestAnimationFrame);
+  });
+}
+
+it("端点延迟挂载后出现连线，移除时清空路径并解除观察", async () => {
+  const beam = renderMovingBeam(null);
+  expect(beam.path()).toBeUndefined();
+  beam.update("late");
+  await nextBeamFrame();
+  expect(beam.path()).toBe("M 5 5 Q 75 5 145 5");
+  const node = beam.toRef.current!;
+  expect(beam.observed.has(node)).toBe(true);
+  beam.update(null);
+  await nextBeamFrame();
+  expect(beam.path()).toBeUndefined();
+  expect(beam.observed.has(node)).toBe(false);
+});
+
+it("同一 ref 换节点后只观察新端点并重新测量", async () => {
+  const beam = renderMovingBeam("first");
+  const old = beam.toRef.current!;
+  beam.update("second", 70);
+  await nextBeamFrame();
+  expect(beam.path()).toBe("M 5 5 Q 40 5 75 5");
+  expect(beam.observed.has(old)).toBe(false);
+  expect(beam.observed.has(beam.toRef.current!)).toBe(true);
+});
+
+it("等尺寸端点通过 style 和 class 移位时更新路径，卸载取消待测帧", async () => {
+  const beam = renderMovingBeam("same");
+  const node = beam.toRef.current!;
+  expect(beam.path()).toBe("M 5 5 Q 75 5 145 5");
+  const measure = vi.fn(node.getBoundingClientRect.bind(node));
+  node.getBoundingClientRect = measure;
+  node.style.left = "90px";
+  await Promise.resolve();
+  node.style.left = "100px";
+  await nextBeamFrame();
+  expect(beam.path()).toBe("M 5 5 Q 55 5 105 5");
+  expect(measure).toHaveBeenCalledOnce();
+  node.className = "near";
+  await nextBeamFrame();
+  expect(beam.path()).toBe("M 5 5 Q 40 5 75 5");
+  const cancel = vi.spyOn(window, "cancelAnimationFrame");
+  const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+  node.className = "";
+  await Promise.resolve();
+  beam.unmount();
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(disconnect).toHaveBeenCalled();
+  expect(beam.observed.size).toBe(0);
 });
 
 it("切换偏好时，背景、滚动节点与透视卡片同时恢复静态", async () => {

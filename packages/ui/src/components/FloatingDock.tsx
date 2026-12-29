@@ -5,7 +5,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { spring } from "../motion/presets.js";
 import { useMotionPreference as useReducedMotion } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
@@ -38,6 +38,9 @@ export function FloatingDock({
 }: FloatingDockProps) {
   const cursor = useMotionValue(Infinity);
   const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    if (reduced) cursor.set(Infinity);
+  }, [reduced, cursor]);
   return (
     <TooltipProvider delayDuration={150}>
       <div
@@ -99,6 +102,10 @@ function DockButton({
     return Math.exp(-0.5 * (distance / 42) ** 2);
   });
   const proximity = useSpring(weight, spring);
+  // 快速恢复动效时，不能让旧位置的弹簧从复位途中继续播放。
+  useLayoutEffect(() => {
+    if (reduced) proximity.jump(0);
+  }, [reduced, proximity]);
   const scale = useTransform(proximity, (value) => 1 + 0.46 * value);
   const y = useTransform(proximity, (value) => -12 * value);
   return (

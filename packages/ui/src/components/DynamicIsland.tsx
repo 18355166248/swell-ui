@@ -5,7 +5,8 @@ import { useMotionPreference as useReducedMotion } from "../motion/useMotionPref
 import { cn } from "../utils/cn.js";
 import { surfaceClass, type Surface } from "./Layer.js";
 
-const contentClass = "swell:inline-flex swell:items-center swell:gap-2";
+const contentClass =
+  "swell:inline-flex swell:min-w-0 swell:items-center swell:gap-2 swell:[overflow-wrap:anywhere]";
 
 const sizes = {
   sm: "swell:min-h-9 swell:px-4 swell:py-2 swell:text-xs",

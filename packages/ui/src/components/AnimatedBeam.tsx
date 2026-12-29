@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useMotionPreference as useReducedMotion } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 
@@ -22,14 +22,43 @@ export function AnimatedBeam({
   className,
 }: AnimatedBeamProps) {
   const reduced = useReducedMotion();
+  const svg = useRef<SVGSVGElement>(null);
   const [path, setPath] = useState("");
   // 子组件布局阶段父容器和后续兄弟的 ref 还未挂载。
   useEffect(() => {
     const container = containerRef.current;
-    const from = fromRef.current;
-    const to = toRef.current;
-    if (!container || !from || !to) return;
+    if (!container) {
+      setPath("");
+      return;
+    }
+    let frame: number | undefined;
+    function schedule() {
+      if (frame === undefined) frame = requestAnimationFrame(measure);
+    }
+    const resize =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(schedule)
+        : null;
+    let observed = new Set<Element>();
     const measure = () => {
+      frame = undefined;
+      // 同一个 ref 可以延迟挂载或换绑节点，按本帧的真实端点更新尺寸观察。
+      const from = fromRef.current;
+      const to = toRef.current;
+      const targets = new Set([container]);
+      if (from) targets.add(from);
+      if (to) targets.add(to);
+      for (const node of observed) {
+        if (!targets.has(node)) resize?.unobserve(node);
+      }
+      for (const node of targets) {
+        if (!observed.has(node)) resize?.observe(node);
+      }
+      observed = targets;
+      if (!from || !to) {
+        setPath("");
+        return;
+      }
       const box = container.getBoundingClientRect();
       const a = from.getBoundingClientRect();
       const b = to.getBoundingClientRect();
@@ -45,18 +74,29 @@ export function AnimatedBeam({
       );
     };
     measure();
-    const observer =
-      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    for (const target of [container, from, to]) observer?.observe(target);
-    window.addEventListener("resize", measure);
+    // 尺寸不变的布局移动不会触发 ResizeObserver，忽略连线自身的路径增删。
+    const mutations = new MutationObserver((records) => {
+      if (records.some((record) => !svg.current?.contains(record.target)))
+        schedule();
+    });
+    mutations.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+    window.addEventListener("resize", schedule);
     return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
+      mutations.disconnect();
+      resize?.disconnect();
+      window.removeEventListener("resize", schedule);
+      if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [containerRef, fromRef, toRef, curvature]);
 
   return (
     <svg
+      ref={svg}
       aria-hidden="true"
       className={cn(
         "swell:pointer-events-none swell:absolute swell:inset-0 swell:h-full swell:w-full swell:overflow-visible swell:text-sw-accent",

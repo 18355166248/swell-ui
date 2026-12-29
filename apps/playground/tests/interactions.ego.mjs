@@ -5,6 +5,33 @@ const motion = (value) =>
     features: [{ name: "prefers-reduced-motion", value }],
   });
 
+// 用真实产物的胶囊样式验证换行，副本不干扰 React 管理的内容。
+async function checkNarrowIsland() {
+  const result = await page.evaluate(() => {
+    const sample = document
+      .querySelector('button[aria-label="切换播放状态"]')
+      .cloneNode(true);
+    sample.style.width = "160px";
+    sample.style.position = "absolute";
+    const content = sample.firstElementChild;
+    content.textContent = "1234567890".repeat(8);
+    document.body.append(sample);
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      return {
+        wraps: range.getClientRects().length > 1,
+        fits:
+          sample.scrollWidth <= sample.clientWidth &&
+          content.scrollWidth <= content.clientWidth,
+      };
+    } finally {
+      sample.remove();
+    }
+  });
+  assert.deepEqual(result, { wraps: true, fits: true });
+}
+
 try {
   await motion("no-preference");
   await page.reload();
@@ -22,6 +49,28 @@ try {
     ].map((el) => new DOMMatrix(getComputedStyle(el).transform).a),
   );
   assert.ok(scales[1] > scales[2] && scales[2] > scales[3]);
+  await checkNarrowIsland();
+  await motion("reduce");
+  await page.waitForFunction(
+    () => !document.querySelector("#interactions animate"),
+  );
+  await page.snapshot();
+  await page.hover('button[aria-label="播客"]');
+  await checkNarrowIsland();
+  await motion("no-preference");
+  await page.waitForFunction(
+    () => !!document.querySelector(".sync-beams animate"),
+  );
+  await page.snapshot();
+  assert.equal(
+    await page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector('button[aria-label="书架"] span'),
+        ).transform,
+    ),
+    "none",
+  );
   await page.click(shelf);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");

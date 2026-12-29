@@ -1,0 +1,26 @@
+apps/playground/src/site/navigation.ts
+  s_afc1fd39cb7c54::t_5bb73c149ca1cb 134-139,141
+apps/playground/tests/site.ego.mjs
+  s_afc1fd39cb7c54::t_43653e984504cd 33-66
+  s_afc1fd39cb7c54::t_cfed54e960d154 67-69
+apps/playground/src/site/useNoteList.ts
+  s_afc1fd39cb7c54::t_5bb73c149ca1cb 3-7,12,31
+apps/playground/src/site/Notebook.tsx
+  s_afc1fd39cb7c54::t_5bb73c149ca1cb 205-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "20c73338b71b0aa912bb5ea98eba82fd6ecdc9c5",
+  "prompts": {},
+  "sessions": {
+    "s_afc1fd39cb7c54": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c268-9cec-7232-b9ce-35419bf3d752",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

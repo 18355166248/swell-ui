@@ -1,0 +1,27 @@
+packages/ui/tsconfig.build.json
+  s_810735c86649fd::t_fbe73111e62e88 4-5
+README.md
+  s_810735c86649fd::t_fbe73111e62e88 39-40,49,53-54
+packages/ui/tests/consumer.mjs
+  s_810735c86649fd::t_fbe73111e62e88 1-63
+  s_810735c86649fd::t_a5b70b36576929 64-66
+packages/ui/tests/components.test.tsx
+  s_810735c86649fd::t_2b41ea2797f26f 104-114,117,147-167
+  s_810735c86649fd::t_821fd1e3c17427 168-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "5c70afc52cf2cf75c1346f01961776ee0918e0d1",
+  "prompts": {},
+  "sessions": {
+    "s_810735c86649fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c8-a407-7d50-bf06-fa0d2e70f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

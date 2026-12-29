@@ -7,7 +7,16 @@ import {
   useComposedRefs,
   type AnimationOptions,
 } from "motion/react";
-import type { ReactNode, ReactElement, Ref } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  type DOMAttributes,
+  type Ref,
+  type HTMLAttributes,
+} from "react";
+import { blockActivation } from "../utils/exitInteraction.js";
 import { press, spring, easeOut } from "../motion/presets.js";
 import type { SwellElementProps } from "../motion/props.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
@@ -50,21 +59,31 @@ const buttonStyles = cva(
   },
 );
 
-export type ButtonProps = SwellElementProps<"button"> &
+type ButtonSurfaceProps = SwellElementProps<"button"> &
   VariantProps<typeof buttonStyles> & {
     asChild?: boolean;
     loading?: boolean;
     success?: boolean;
   };
 
-type SlottedButtonProps = Omit<ButtonProps, "asChild" | "ref"> & {
-  asChild: true;
-  ref?: Ref<HTMLElement>;
-};
+// 插槽事件和 ref 对应真实子节点，普通按钮继续推导 HTMLButtonElement。
+type SlottedButtonProps<T extends HTMLElement> = Omit<
+  ButtonSurfaceProps,
+  "asChild" | "ref" | keyof DOMAttributes<T>
+> &
+  Pick<DOMAttributes<T>, keyof DOMAttributes<T> & keyof ButtonSurfaceProps> & {
+    asChild: true;
+    ref?: Ref<T>;
+  };
 
-export function Button(props: SlottedButtonProps): ReactElement;
-export function Button(props: ButtonProps): ReactElement;
-export function Button({ ref, ...props }: ButtonProps | SlottedButtonProps) {
+export type ButtonProps<T extends HTMLElement = HTMLElement> =
+  (ButtonSurfaceProps & { asChild?: false }) | SlottedButtonProps<T>;
+
+export function Button<T extends HTMLElement = HTMLElement>(
+  props: ButtonProps<T>,
+): ReactElement;
+export function Button(props: ButtonProps | ButtonSurfaceProps): ReactElement;
+export function Button({ ref, ...props }: ButtonProps | ButtonSurfaceProps) {
   const forwardedRef = useComposedRefs<HTMLElement>(ref);
   return <ButtonSurface {...props} ref={forwardedRef} />;
 }
@@ -82,7 +101,7 @@ export function ButtonSurface({
   className,
   children,
   ...props
-}: ButtonProps & { overlay?: ReactNode }) {
+}: ButtonSurfaceProps & { overlay?: ReactNode }) {
   const reduced = useMotionPreference();
   const visible = {
     opacity: 1,
@@ -109,6 +128,15 @@ export function ButtonSurface({
     reduceMotion: reduced,
   } satisfies AnimationOptions;
   const blocked = disabled || loading;
+  // Slot 优先保留子元素的属性，禁用时要覆盖子元素显式提供的 tabIndex 和 aria-disabled。
+  const slotChild =
+    asChild && blocked && isValidElement<HTMLAttributes<HTMLElement>>(children)
+      ? cloneElement(children, {
+          "aria-disabled": true,
+          tabIndex: -1,
+          ...(children.type === "button" && { disabled: true }),
+        })
+      : children;
   const state = loading ? "loading" : success ? "success" : "idle";
   const Surface = asChild ? MotionSlot : motion.button;
   const label = (content: ReactNode) => (
@@ -124,27 +152,22 @@ export function ButtonSurface({
   return (
     <Surface
       {...props}
+      onTap={blocked ? undefined : props.onTap}
       whileHover={
-        reduced
-          ? undefined
-          : (props.whileHover ?? (blocked ? undefined : press.whileHover))
+        reduced || blocked ? undefined : (props.whileHover ?? press.whileHover)
       }
       whileTap={
-        reduced
-          ? undefined
-          : (props.whileTap ?? (blocked ? undefined : press.whileTap))
+        reduced || blocked ? undefined : (props.whileTap ?? press.whileTap)
       }
       transition={pressTransition}
       type={asChild ? type : (type ?? "button")}
       disabled={asChild ? undefined : blocked}
       {...(asChild &&
         blocked && {
-          "aria-disabled": true,
-          tabIndex: -1,
-          onClickCapture: (event: React.MouseEvent) => {
-            event.preventDefault();
-            event.stopPropagation();
-          },
+          onClickCapture: blockActivation,
+          onPointerDownCapture: blockActivation,
+          onContextMenuCapture: blockActivation,
+          onKeyDownCapture: blockActivation,
         })}
       aria-busy={loading || undefined}
       data-variant={variant ?? "primary"}
@@ -154,7 +177,7 @@ export function ButtonSurface({
       {overlay}
       {/* 插槽只替换子元素的内容，保留原节点、事件和 ref，加载时继续占位。 */}
       {asChild ? (
-        <Slottable child={children}>{label}</Slottable>
+        <Slottable child={slotChild}>{label}</Slottable>
       ) : (
         label(children)
       )}
@@ -186,7 +209,7 @@ export function ButtonSurface({
   );
 }
 
-export type ShimmerButtonProps = Omit<ButtonProps, "variant">;
+export type ShimmerButtonProps = Omit<ButtonSurfaceProps, "variant">;
 
 export function ShimmerButton(props: ShimmerButtonProps) {
   return <Button {...props} variant="shimmer" />;

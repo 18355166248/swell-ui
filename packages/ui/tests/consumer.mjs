@@ -67,8 +67,24 @@ try {
     join(host, "app.tsx"),
     `
     import "@swell/ui/styles.css";
-    import { createRef } from "react";
+    import { createRef, type ComponentProps } from "react";
     ${imports}
+    import type { ButtonProps } from "@swell/ui";
+    const anchorRef = createRef<HTMLAnchorElement>();
+    const slotted: ButtonProps = {
+      asChild: true,
+      ref: anchorRef,
+      onClick: event => event.currentTarget.focus(),
+      onContextMenu: event => event.currentTarget.dataset.menu,
+    };
+    const inferred: ComponentProps<typeof Button> = {asChild: true, ref: anchorRef};
+    const anchor: ButtonProps<HTMLAnchorElement> = {
+      asChild: true,
+      ref: anchorRef,
+      onClick: event => event.currentTarget.href,
+      onPointerDown: event => event.currentTarget.hostname,
+      onKeyDown: event => event.currentTarget.hash,
+    };
 
     function Notify() {
       const {toast, dismiss} = useToast();
@@ -105,7 +121,12 @@ try {
         <Input ref={createRef<HTMLInputElement>()} prefix={<span>@</span>} suffix="元" size="lg" error clearable
           onChange={event => event.currentTarget.value.toUpperCase()} />
         <Select aria-label="预设" ref={createRef<HTMLButtonElement>()} options={[{value:"spring",label:"弹簧"}]} onValueChange={value => value.toUpperCase()} />
-        <Button asChild size="xs" variant="link" ref={createRef<HTMLAnchorElement>()}><a href="#demo">链接</a></Button>
+        <Button {...slotted}><a href="#demo">插槽</a></Button>
+        <Button {...anchor}><a href="#demo">指定元素</a></Button>
+        <Button asChild size="xs" variant="link" ref={anchorRef} onClick={event => event.currentTarget.href}>
+          <a href="#demo" ref={anchorRef} onClick={event => event.currentTarget.href}>链接</a>
+        </Button>
+        <Button onClick={event => event.currentTarget.disabled}>普通按钮</Button>
         <Button size="icon-xs" variant="default" />
         <Button size="icon-sm" variant="destructive" />
         <Button size="icon-lg" />

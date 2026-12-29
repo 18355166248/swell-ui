@@ -4,5 +4,5 @@
     "types": ["vite/client"],
     "paths": { "@swell/ui": ["../../packages/ui/src/index.ts"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"]
 }

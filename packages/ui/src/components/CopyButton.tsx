@@ -4,7 +4,7 @@ import { cn } from "../utils/cn.js";
 import { Button, type ButtonProps } from "./Button.js";
 
 export type CopyButtonProps = Omit<
-  ButtonProps,
+  ButtonProps<HTMLButtonElement>,
   "loading" | "success" | "children" | "onClick"
 > & {
   text: string;

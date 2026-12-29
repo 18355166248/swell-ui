@@ -740,6 +740,143 @@ describe("Radix 浮层", () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
+  // JSDOM 26 缺少 PointerEvent。保留 Motion 在键盘按压时实际发出的主指针事件。
+  function installPointerEvent() {
+    vi.stubGlobal(
+      "PointerEvent",
+      class extends MouseEvent {
+        readonly isPrimary: boolean;
+        readonly pointerType: string;
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init);
+          this.isPrimary = init.isPrimary ?? false;
+          this.pointerType = init.pointerType ?? "";
+        }
+      },
+    );
+  }
+
+  it.each(["native", "button", "link"])(
+    "聚焦 %s 后 Enter 只打开一次 DropdownMenu",
+    async (kind) => {
+      installPointerEvent();
+      const change = vi.fn();
+      const key = vi.fn();
+      render(
+        <DropdownMenu onOpenChange={change}>
+          <DropdownMenuTrigger asChild onKeyDown={key}>
+            {kind === "native" ? (
+              <button>操作</button>
+            ) : kind === "button" ? (
+              <Button>操作</Button>
+            ) : (
+              <Button asChild onTap={vi.fn()}>
+                <a href="#menu">操作</a>
+              </Button>
+            )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>归档</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      const trigger = screen.getByRole(kind === "link" ? "link" : "button");
+      act(() => trigger.focus());
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      fireEvent.keyUp(document.activeElement!, { key: "Enter" });
+      expect(key).toHaveBeenCalledOnce();
+      expect(change).toHaveBeenCalledExactlyOnceWith(true);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      expect(await screen.findByRole("menu")).not.toHaveAttribute("inert");
+    },
+  );
+
+  it.each(["disabled", "loading"] as const)(
+    "asChild 从可用切到 %s 后，保留焦点也无法触发手势或两种菜单",
+    async (state) => {
+      installPointerEvent();
+      const change = vi.fn();
+      const tap = vi.fn();
+      const child = vi.fn();
+      const example = (blocked: boolean) => (
+        <ContextMenu onOpenChange={change}>
+          <DropdownMenu onOpenChange={change}>
+            <ContextMenuTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  asChild
+                  disabled={blocked && state === "disabled"}
+                  loading={blocked && state === "loading"}
+                  whileTap={{ scale: 0.7 }}
+                  onTap={tap}
+                >
+                  <a
+                    href="#blocked"
+                    tabIndex={0}
+                    onPointerDown={child}
+                    onKeyDown={child}
+                    onContextMenu={child}
+                    onClick={child}
+                  >
+                    操作
+                  </a>
+                </Button>
+              </DropdownMenuTrigger>
+            </ContextMenuTrigger>
+          </DropdownMenu>
+        </ContextMenu>
+      );
+      const { rerender } = render(example(false));
+      const link = screen.getByRole("link");
+      act(() => link.focus());
+      rerender(example(true));
+      expect(link).toHaveFocus();
+      expect(link).toHaveAttribute("aria-disabled", "true");
+      expect(link).toHaveAttribute("tabindex", "-1");
+      expect(
+        fireEvent.pointerDown(link, {
+          button: 0,
+          pointerType: "mouse",
+          isPrimary: true,
+        }),
+      ).toBe(false);
+      fireEvent.pointerUp(link, {
+        button: 0,
+        pointerType: "mouse",
+        isPrimary: true,
+      });
+      expect(fireEvent.click(link)).toBe(false);
+      expect(fireEvent.contextMenu(link)).toBe(false);
+      for (const key of [" ", "Enter", "ArrowDown"]) {
+        expect(fireEvent.keyDown(link, { key })).toBe(false);
+        fireEvent.keyUp(link, { key });
+      }
+      await act(async () => {
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+      });
+      expect(link.style.transform).not.toContain("scale");
+      expect(change).not.toHaveBeenCalled();
+      expect(child).not.toHaveBeenCalled();
+      expect(tap).not.toHaveBeenCalled();
+      rerender(example(false));
+      expect(link).toHaveAttribute("tabindex", "0");
+      fireEvent.pointerDown(link, {
+        button: 0,
+        pointerType: "mouse",
+        isPrimary: true,
+      });
+      fireEvent.pointerUp(link, {
+        button: 0,
+        pointerType: "mouse",
+        isPrimary: true,
+      });
+      await waitFor(() => expect(tap).toHaveBeenCalledOnce());
+      expect(change).toHaveBeenCalledExactlyOnceWith(true);
+    },
+  );
+
   it("组合式 Select 支持分组、自定义内容与 ref，Esc 后立即拦截旧选项并可重开提交", async () => {
     const change = vi.fn();
     const ref = createRef<HTMLButtonElement>();
@@ -786,7 +923,9 @@ describe("Radix 浮层", () => {
     fireEvent.keyDown(trigger, { key: "Enter" });
     expect(list).not.toHaveAttribute("inert");
     await waitFor(() => expect(option).toHaveFocus());
-    fireEvent.keyDown(option, { key: "Enter" });
+    // Radix 已选值，仍须取消浏览器随后对新焦点触发的默认 click。
+    expect(fireEvent.keyDown(option, { key: "Enter" })).toBe(false);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(change).toHaveBeenCalledExactlyOnceWith("16");
     await waitFor(() => expect(list).not.toBeInTheDocument());
     expect(trigger).toHaveTextContent("正文");
@@ -978,7 +1117,8 @@ describe("Radix 浮层", () => {
     fireEvent.keyDown(first, { key: "ArrowDown" });
     const last = screen.getByRole("option", { name: "深色" });
     await waitFor(() => expect(last).toHaveFocus());
-    fireEvent.keyDown(last, { key: "Enter" });
+    expect(fireEvent.keyDown(last, { key: "Enter" })).toBe(false);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(change).toHaveBeenCalledWith("dark");
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
     await waitFor(() => expect(trigger).toHaveFocus());

@@ -172,7 +172,19 @@ export function SelectContent({
   }, [exiting, trigger, onCloseAutoFocus]);
 
   const viewport = (
-    <RadixSelect.Viewport className="swell:p-1">
+    <RadixSelect.Viewport
+      className="swell:p-1"
+      onKeyDown={(event) => {
+        // 等 Radix Item 完成选值再取消 Enter 的默认点击，避免焦点返回触发器后重开。
+        if (
+          event.key === "Enter" &&
+          event.target instanceof Element &&
+          event.target.getAttribute("role") === "option"
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
       {children}
     </RadixSelect.Viewport>
   );

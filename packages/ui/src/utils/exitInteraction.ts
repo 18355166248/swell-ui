@@ -1,6 +1,6 @@
 import type { SyntheticEvent } from "react";
 
-function blockActivation(event: SyntheticEvent) {
+export function blockActivation(event: SyntheticEvent) {
   event.preventDefault();
   event.stopPropagation();
 }

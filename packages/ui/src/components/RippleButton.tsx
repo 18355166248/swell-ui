@@ -4,7 +4,7 @@ import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 import { ButtonSurface, type ButtonProps } from "./Button.js";
 
-export type RippleButtonProps = ButtonProps;
+export type RippleButtonProps = ButtonProps<HTMLButtonElement>;
 
 export function RippleButton({
   className,

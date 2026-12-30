@@ -104,7 +104,12 @@ function App() {
                 aria-label="Swell UI 首页"
                 title="Swell UI"
               >
-                <img alt="" width="36" height="36" src="/swell.svg" />
+                <img
+                  alt=""
+                  width="36"
+                  height="36"
+                  src={`${import.meta.env.BASE_URL}swell.svg`}
+                />
               </a>
               {pages.map((item) => (
                 <a

@@ -1,0 +1,21 @@
+.github/workflows/deploy-pages.yml
+  s_5ad4c84786ecdf::t_ac0dbed1d24257 1-45
+apps/playground/src/main.tsx
+  s_5ad4c84786ecdf::t_ac0dbed1d24257 107-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "b808f46f5047a579a0f801303da1a8d6280f11a8",
+  "prompts": {},
+  "sessions": {
+    "s_5ad4c84786ecdf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c9-0c60-7672-ab4b-c2e345b27315",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

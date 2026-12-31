@@ -1,10 +1,14 @@
 import {
+  useContext,
   useEffect,
   useRef,
   type ComponentPropsWithRef,
   type CSSProperties,
 } from "react";
-import { useMotionPreference } from "../motion/useMotionPreference.js";
+import {
+  MotionPreference,
+  useMotionPreference,
+} from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 
 export type MeshGradientProps = ComponentPropsWithRef<"div"> & {
@@ -28,6 +32,7 @@ export function MeshGradient({
   className,
   ...props
 }: MeshGradientProps) {
+  const preference = useContext(MotionPreference);
   const reduced = useMotionPreference();
   const moving = !reduced && Number.isFinite(speed) && speed > 0;
   const field = useRef<HTMLDivElement>(null);
@@ -80,6 +85,7 @@ export function MeshGradient({
       <div
         aria-hidden="true"
         className="sw-mesh-layer swell:pointer-events-none swell:absolute swell:inset-0 swell:-z-10 swell:overflow-hidden"
+        data-motion={preference}
         data-moving={moving}
         style={
           {

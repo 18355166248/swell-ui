@@ -1,4 +1,5 @@
-// 在生产预览页运行。由 Ego 调用方提供 page，运行方式见 activation.ego.mjs。
+// 在生产预览页运行，先通过 tests/build-admin-fixture.mjs 构建共用水合页。
+// 由 Ego 调用方提供 page，运行方式见 activation.ego.mjs。
 const assert = (await import("node:assert/strict")).default;
 async function click(selector) {
   await page.snapshot({ scope: "full_page" });
@@ -55,6 +56,125 @@ async function checkMesh(moving) {
     Array(4).fill(moving ? "sw-mesh-flow" : "none"),
   );
   return mesh.colors;
+}
+
+async function checkServerMesh() {
+  const home = new URL(".", await page.url());
+  await page.cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await page.goto(new URL("tests/admin/index.html", home).href);
+  const states = () =>
+    page.evaluate(() =>
+      ["mesh-user", "mesh-never"].map((id) => {
+        const layer = document.querySelector("#" + id + " .sw-mesh-layer");
+        return [
+          layer.dataset.moving,
+          layer.getAnimations({ subtree: true }).length,
+        ];
+      }),
+    );
+  // 水合前 user 的服务端快照允许播放，浏览器必须已通过媒体查询停掉动画。
+  assert.deepEqual(await states(), [
+    ["true", 0],
+    ["true", 4],
+  ]);
+  await click("#hydrate");
+  await page.waitForSelector('#mesh-user [data-moving="false"]');
+  assert.deepEqual(await states(), [
+    ["false", 0],
+    ["true", 4],
+  ]);
+  console.log("系统减弱动效下，水合前后 user 静止、never 持续播放");
+  await page.goto(home.href);
+}
+
+async function checkPreviewContrast(material, motion) {
+  // 暂时隐藏字形，直接采样文字范围内叠加了浪面、折射及玻璃高光的实际像素。
+  const { clip, color, theme } = await page.evaluate(() => {
+    const label = document.querySelector(".site-intro button .sw-button-label");
+    const range = document.createRange();
+    range.selectNodeContents(label.firstChild);
+    const r = range.getBoundingClientRect();
+    label.style.visibility = "hidden";
+    return {
+      clip: {
+        x: Math.ceil(r.x + scrollX),
+        y: Math.ceil(r.y + scrollY),
+        width: Math.floor(r.width),
+        height: Math.floor(r.height),
+        scale: 1,
+      },
+      color: getComputedStyle(label).color,
+      theme: document.documentElement.dataset.theme,
+    };
+  });
+  let png;
+  try {
+    png = await page.cdp("Page.captureScreenshot", { format: "png", clip });
+  } finally {
+    await page.evaluate(() =>
+      document
+        .querySelector(".site-intro button .sw-button-label")
+        .style.removeProperty("visibility"),
+    );
+  }
+  assert.equal(color, "rgb(255, 255, 255)");
+  const ratio = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const { width, height } = image;
+    const ctx = new OffscreenCanvas(width, height).getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const linear = (v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    let brightest = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const y =
+        0.2126 * linear(pixels[i]) +
+        0.7152 * linear(pixels[i + 1]) +
+        0.0722 * linear(pixels[i + 2]);
+      brightest = Math.max(brightest, y);
+    }
+    return 1.05 / (brightest + 0.05);
+  }, png.data);
+  console.log("组合预览最小对比度", theme, material, motion, ratio.toFixed(2));
+  assert.ok(ratio >= 4.5, "组合预览白字对比度不足");
+}
+
+async function checkMaterials() {
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    await click('.site-dock button[aria-label^="切换材质"]');
+    await checkLayout("site");
+    const material = await page.evaluate(
+      () => document.querySelector(".signal-controls button").dataset.material,
+    );
+    seen.add(material);
+    await page.waitForSelector(
+      '.site-intro button[data-material="' + material + '"]',
+    );
+    if (material !== "glass" && material !== "liquid") continue;
+    if (material === "liquid")
+      await page.waitForSelector(
+        '.site-intro button[data-sw-refraction="active"]',
+      );
+    await checkPreviewContrast(material, "no-preference");
+    await page.cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await checkMesh(false);
+    await checkPreviewContrast(material, "reduce");
+    await page.cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+    });
+    await checkMesh(true);
+  }
+  assert.deepEqual([...seen].sort(), ["default", "frosted", "glass", "liquid"]);
 }
 
 async function checkExpandedReturn(top) {
@@ -236,6 +356,7 @@ try {
         ).transform.startsWith("matrix3d"),
       );
     }
+    await checkMaterials();
     const before = await page.evaluate(
       () => document.documentElement.dataset.theme,
     );
@@ -254,23 +375,7 @@ try {
       features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
     });
     await checkMesh(true);
-    const seen = new Set();
-    for (let i = 0; i < 4; i++) {
-      await click('.site-dock button[aria-label^="切换材质"]');
-      await checkLayout("site");
-      seen.add(
-        await page.evaluate(
-          () =>
-            document.querySelector(".signal-controls button").dataset.material,
-        ),
-      );
-    }
-    assert.deepEqual([...seen].sort(), [
-      "default",
-      "frosted",
-      "glass",
-      "liquid",
-    ]);
+    await checkMaterials();
     await click('role:button[name="组合预览"]');
     await click('role:button[name="项目看板"]');
     await page.waitForSelector(".project-board");
@@ -313,6 +418,7 @@ try {
       "液态光影、减弱动效、主题切换、四视图、四材质、四个弹窗、复制、预览复位、连线和滚动通过",
     );
   }
+  await checkServerMesh();
   const errors = (await page.events()).filter(
     ({ method, params }) =>
       method === "Runtime.exceptionThrown" ||

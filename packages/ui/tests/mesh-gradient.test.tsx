@@ -156,3 +156,31 @@ it("减弱动效时停止流动并立即复位已有视差", () => {
   expect(field.style.transform).toBe("");
   expect(field.children).toHaveLength(4);
 });
+
+it("系统减弱动效时 SSR 标明偏好，水合无告警且 never 仍流动", () => {
+  const media = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal("matchMedia", () => media);
+  const tree = (
+    <>
+      <MeshGradient />
+      <SwellMotionProvider reducedMotion="never">
+        <MeshGradient />
+      </SwellMotionProvider>
+    </>
+  );
+  const host = document.createElement("div");
+  host.innerHTML = renderToString(tree);
+  const [user, never] = host.querySelectorAll(".sw-mesh-layer");
+  expect(user).toHaveAttribute("data-motion", "user");
+  expect(never).toHaveAttribute("data-motion", "never");
+  // 服务端没有 matchMedia，此时由 CSS 根据 data-motion 选择是否播放。
+  expect(user).toHaveAttribute("data-moving", "true");
+  expect(never).toHaveAttribute("data-moving", "true");
+  const error = vi.spyOn(console, "error");
+  const recover = vi.fn();
+  render(tree, { container: host, hydrate: true, onRecoverableError: recover });
+  expect(user).toHaveAttribute("data-moving", "false");
+  expect(never).toHaveAttribute("data-moving", "true");
+  expect(recover).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+});

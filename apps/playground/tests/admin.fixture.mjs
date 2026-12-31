@@ -1,6 +1,7 @@
 // Node 预渲染和浏览器水合共用一棵树，避免把回归用例带入官网入口。
-import { createElement as h, useState } from "react";
+import { createElement as h, Fragment, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
+import { MeshGradient, SwellMotionProvider } from "@swell/ui/desktop";
 import {
   Combobox,
   Field,
@@ -86,7 +87,18 @@ function Fixture() {
   );
 }
 
-export const fixture = h(Fixture);
+// 官网光影回归复用这个手动水合入口，分别检查服务端首帧和水合结果。
+export const fixture = h(
+  Fragment,
+  null,
+  h(Fixture),
+  h(MeshGradient, { id: "mesh-user", style: { height: 32 } }),
+  h(
+    SwellMotionProvider,
+    { reducedMotion: "never" },
+    h(MeshGradient, { id: "mesh-never", style: { height: 32 } }),
+  ),
+);
 if (typeof document !== "undefined") {
   document.getElementById("hydrate").onclick = () => {
     hydrateRoot(document.getElementById("root"), fixture);

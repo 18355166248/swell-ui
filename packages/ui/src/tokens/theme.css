@@ -853,6 +853,13 @@
     animation-iteration-count: infinite;
   }
 
+  /* 水合前只能由 CSS 读取系统偏好，显式 never 仍允许播放。 */
+  @media (prefers-reduced-motion: reduce) {
+    .sw-mesh-layer:not([data-motion="never"]) > .sw-mesh-field > span {
+      animation-name: none;
+    }
+  }
+
   .sw-shiny-text {
     color: var(--sw-ink);
   }

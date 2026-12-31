@@ -140,6 +140,14 @@ html:has(.site) {
 .site-hero .sw-button[data-material="frosted"] {
   --sw-tint: #243854;
 }
+/* 浪峰扫过时仍让白字清晰，保留边缘高光、模糊和液态折射。 */
+.site-intro .sw-glass-button {
+  --sw-tint: #04152b;
+  --sw-opacity: 72%;
+}
+.site-intro .sw-glass-light {
+  filter: opacity(18%);
+}
 .site-hero .signal-card {
   width: clamp(290px, 28vw, 380px);
   padding: 24px 26px;

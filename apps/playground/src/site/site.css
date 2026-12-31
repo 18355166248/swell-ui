@@ -391,6 +391,12 @@ html:has(.catalog-tabs) {
 .note-results button:hover {
   background: var(--sw-soft);
 }
+:where([data-theme="light"]) .notebook aside button:hover small,
+:where([data-theme="light"])
+  .note-results
+  button:is(:hover, [aria-current="true"]) {
+  color: var(--sw-muted);
+}
 .notebook aside button[aria-pressed="true"] {
   background: var(--wash);
   color: var(--accent);

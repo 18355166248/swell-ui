@@ -85,6 +85,9 @@
   font-weight: 400;
   font-size: 12px;
 }
+[data-theme="light"] tr[data-selected="true"] .admin-episode small {
+  color: var(--sw-muted);
+}
 .admin-cover {
   display: grid;
   place-items: center;

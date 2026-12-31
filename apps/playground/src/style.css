@@ -278,12 +278,18 @@ h3 {
 .glass p {
   color: white;
 }
-.glass h3 {
-  text-shadow: 0 1px 6px #14356559;
-}
 .scenery {
   display: grid;
   place-items: center;
+}
+/* 只压暗标题后方的天空，避免昼夜滤镜同时提亮遮罩。 */
+.scenery::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 86px;
+  background: linear-gradient(#07172db3, #07172d91 42px, transparent);
+  pointer-events: none;
 }
 .landscape {
   transition: filter 0.5s;
@@ -297,7 +303,7 @@ h3 {
   padding: 14px 18px 16px 22px;
   color: white;
   border-radius: 20px;
-  background: linear-gradient(125deg, #ffffff54, #ffefe619);
+  background: linear-gradient(125deg, #142342b8, #15182eab);
   border-color: #ffffff60;
   box-shadow:
     inset 1px 1px 1px #ffffff8a,
@@ -323,7 +329,7 @@ h3 {
   border-radius: 50%;
 }
 .weather button:enabled:hover {
-  background: #fff2;
+  background: #07172d38;
 }
 .weather button svg {
   width: 36px;
@@ -1036,7 +1042,7 @@ footer span {
   min-height: 88px;
   border: 1px dashed var(--sw-track);
   border-radius: 14px;
-  color: var(--sub);
+  color: light-dark(var(--sw-muted), var(--sub));
   background: var(--sw-soft);
   cursor: context-menu;
   user-select: none;

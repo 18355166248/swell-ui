@@ -33,18 +33,114 @@ async function dismiss() {
   );
 }
 
-try {
+async function viewport(width) {
   await page.cdp("Emulation.setDeviceMetricsOverride", {
-    width: 375,
+    width,
     height: 812,
     mobile: true,
     deviceScaleFactor: 1,
   });
+}
+
+async function selectedInView() {
+  await page.waitForFunction(() => {
+    const group = document.querySelector(".sw-tabs");
+    const selected = group.querySelector("[aria-pressed=true]");
+    const rect = selected.getBoundingClientRect();
+    const bounds = group.getBoundingClientRect();
+    return (
+      group.scrollLeft > 0 &&
+      rect.left >= bounds.left &&
+      rect.right + 3 <= bounds.right
+    );
+  });
+}
+
+async function checkContrast() {
+  // 只模拟复制回执，不写入系统剪贴板。检查实际成功图标和滑块的渲染颜色。
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async () => {} },
+    });
+    for (const button of document.querySelectorAll(".sw-copy")) button.click();
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(
+        '.sw-copy[data-status="success"] .sw-button-feedback svg',
+      ).length === 4,
+  );
+  await page.waitForSelector(".sw-scroll-thumb");
+  const samples = await page.evaluate(async () => {
+    const nodes = [...document.querySelectorAll(".sw-copy, .sw-scroll-thumb")];
+    await Promise.all(
+      nodes.flatMap((node) =>
+        node.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+    return nodes.map((node) => {
+      const icon = node.querySelector(".sw-button-feedback svg");
+      const rect = (icon ?? node).getBoundingClientRect();
+      if (icon) icon.style.visibility = "hidden";
+      return {
+        theme: node.closest("[data-theme]").dataset.theme,
+        name: node.dataset.variant ?? "thumb",
+        color: icon
+          ? getComputedStyle(icon).color
+          : getComputedStyle(node.closest("[data-theme]")).backgroundColor,
+        x: Math.floor(rect.left + rect.width / 2),
+        y: Math.floor(rect.top + rect.height / 2),
+      };
+    });
+  });
+  assert.equal(samples.length, 6);
+  const png = await page.cdp("Page.captureScreenshot", { format: "png" });
+  const ratios = await page.evaluate(
+    async ({ data, samples }) => {
+      for (const icon of document.querySelectorAll(".sw-button-feedback svg"))
+        icon.style.removeProperty("visibility");
+      const image = new Image();
+      image.src = "data:image/png;base64," + data;
+      await image.decode();
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext(
+        "2d",
+      );
+      ctx.drawImage(image, 0, 0);
+      function luminance(rgb) {
+        const [r, g, b] = Array.from(rgb, (channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      return samples.map(({ x, y, color }) => {
+        const a = luminance(ctx.getImageData(x, y, 1, 1).data);
+        const b = luminance(color.match(/\d+/g).map(Number));
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+    },
+    { data: png.data, samples },
+  );
+  for (const [i, { theme, name }] of samples.entries()) {
+    console.log(theme, name, ratios[i].toFixed(2));
+    assert.ok(ratios[i] >= (name === "thumb" ? 3 : 4.5));
+  }
+}
+
+try {
+  await viewport(812);
   await page.goto(new URL("tests/admin/styles.html", home).href);
   await page.waitForSelector(".sw-tabs");
   await click("分段选项 1");
   await press("End");
   await page.waitForSelector(".sw-tabs button:last-child[aria-pressed=true]");
+  assert.equal(
+    await page.evaluate(() => document.querySelector(".sw-tabs").scrollLeft),
+    0,
+  );
+  await viewport(375);
+  await selectedInView();
   assert.deepEqual(
     await page.evaluate(() => {
       const group = document.querySelector(".sw-tabs");
@@ -63,6 +159,16 @@ try {
   await page.waitForFunction(
     () => document.querySelector(".sw-tabs").scrollLeft === 0,
   );
+  await click("重排分段");
+  await page.waitForSelector(".sw-tabs button:last-child[aria-pressed=true]");
+  await selectedInView();
+  assert.equal(
+    await page.evaluate(
+      () => document.querySelector(".sw-tabs [aria-pressed=true]").textContent,
+    ),
+    "分段选项 1",
+  );
+  console.log("812px 缩至 375px、同值重排后选中项可见");
   for (const context of [false, true]) {
     await page.snapshot();
     if (context) {
@@ -148,6 +254,7 @@ try {
       ),
     ),
   );
+  await checkContrast();
   console.log("375px 样式回归通过");
 } finally {
   await page.cdp("Emulation.clearDeviceMetricsOverride");

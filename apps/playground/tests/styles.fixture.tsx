@@ -4,21 +4,25 @@ import { useState } from "react";
 import * as UI from "@swell/ui";
 
 const long = "W".repeat(90);
-const tabs = Array.from({ length: 8 }, (_, i) => ({
+const tabs = Array.from({ length: 6 }, (_, i) => ({
   value: String(i),
   label: "分段选项 " + (i + 1),
 }));
 
 function Fixture() {
   const [value, setValue] = useState("0");
+  const [items, setItems] = useState(tabs);
   return (
     <UI.SwellMotionProvider reducedMotion="always">
       <UI.AnimatedTabs
         aria-label="分段"
-        items={tabs}
+        items={items}
         value={value}
         onValueChange={setValue}
       />
+      <button onClick={() => setItems([...tabs.slice(1), tabs[0]])}>
+        重排分段
+      </button>
       <div style={{ textAlign: "center", marginBlock: 24 }}>
         <UI.DropdownMenu>
           <UI.DropdownMenuTrigger>收件箱</UI.DropdownMenuTrigger>
@@ -75,6 +79,28 @@ function Fixture() {
         <UI.CommandInput />
         <UI.CommandList />
       </UI.Command>
+      {["light", "dark"].map((theme) => (
+        <div
+          key={theme}
+          data-theme={theme}
+          style={{
+            display: "flex",
+            gap: 16,
+            padding: 12,
+            background: "var(--sw-surface)",
+          }}
+        >
+          <UI.CopyButton variant="primary" text="主按钮" resetDelayMs={60000} />
+          <UI.CopyButton
+            variant="raised"
+            text="立体按钮"
+            resetDelayMs={60000}
+          />
+          <UI.ScrollArea type="always" style={{ width: 100, height: 64 }}>
+            <div style={{ height: 180 }} />
+          </UI.ScrollArea>
+        </div>
+      ))}
     </UI.SwellMotionProvider>
   );
 }

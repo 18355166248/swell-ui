@@ -536,11 +536,22 @@
       inset 0 0 0 1px #ffffff40,
       inset 0 2px 0 #ffffff1a;
   }
-  .sw-copy[data-status="success"]:not(
-      [data-variant="danger"],
-      [data-variant="destructive"]
+  /* 成功绿用在中性底色上，实底主按钮和材质按钮保留各自的前景色。 */
+  .sw-copy[data-status="success"]:is(
+      [data-variant="ghost"],
+      [data-variant="outline"],
+      [data-variant="clean"],
+      [data-variant="secondary"],
+      [data-variant="link"],
+      [data-variant="glass"]
     ) {
     color: var(--sw-success-text);
+  }
+  .sw-copy[data-status="success"][data-material="default"]:is(
+      [data-variant="raised"],
+      [data-variant="floating"]
+    ) {
+    color: var(--sw-on-accent);
   }
   .sw-copy[data-status="success"]::after {
     border: 1px solid currentColor;

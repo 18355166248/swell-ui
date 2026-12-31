@@ -62,7 +62,7 @@ export function ScrollArea({
                   : "swell:h-2.5 swell:flex-col",
               )}
             >
-              <Primitive.Thumb className="sw-scroll-thumb swell:flex-1 swell:rounded-full swell:bg-sw-track/65 swell:motion-safe:transition-colors swell:hover:bg-sw-track/75 swell:active:bg-sw-track" />
+              <Primitive.Thumb className="sw-scroll-thumb swell:flex-1 swell:rounded-full swell:bg-sw-track/90 swell:motion-safe:transition-colors swell:hover:bg-sw-track swell:active:bg-sw-muted" />
             </Primitive.Scrollbar>
           ),
       )}

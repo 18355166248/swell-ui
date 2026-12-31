@@ -30,13 +30,24 @@ export function AnimatedTabs<T extends string>({
   "aria-label": label,
 }: AnimatedTabsProps<T>) {
   const id = useId();
+  const group = useRef<HTMLDivElement>(null);
   const selected = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (selected.current) reveal(selected.current);
-  }, [value]);
+  }, [items, value]);
+  useLayoutEffect(() => {
+    // 视口或父布局变窄时，选中值和选项都可能保持不变。
+    if (!group.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (selected.current) reveal(selected.current);
+    });
+    observer.observe(group.current);
+    return () => observer.disconnect();
+  }, []);
   return (
     <LayoutGroup id={id}>
       <motion.div
+        ref={group}
         layoutScroll
         role="group"
         aria-label={label}

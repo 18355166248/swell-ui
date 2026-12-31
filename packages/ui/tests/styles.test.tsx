@@ -1,6 +1,14 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
-import { Checkbox, Field, Input, Switch, Textarea, cn } from "../src/index.js";
+import { expect, it, vi } from "vitest";
+import {
+  AnimatedTabs,
+  Checkbox,
+  Field,
+  Input,
+  Switch,
+  Textarea,
+  cn,
+} from "../src/index.js";
 
 it("宿主圆角与阴影覆盖库尺寸，阴影颜色独立保留", () => {
   expect(
@@ -53,4 +61,61 @@ it("勾选、半选与开启态使用强调前景，关闭态滑块保留白色"
     "swell:bg-white",
     "swell:data-[state=checked]:bg-sw-on-accent",
   );
+});
+
+it("分段栏缩窄和同值重载选项时显示选中项，卸载停止观察", () => {
+  let resize!: () => void;
+  const disconnect = vi.fn();
+  const observe = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    },
+  );
+  try {
+    const onValueChange = vi.fn();
+    const item = { value: "last", label: "末项" };
+    const props = { "aria-label": "分段", value: item.value, onValueChange };
+    const { rerender, unmount } = render(
+      <AnimatedTabs {...props} items={[item]} />,
+    );
+    const group = screen.getByRole("group");
+    const selected = screen.getByRole("button");
+    expect(observe).toHaveBeenCalledWith(group);
+    let width = 812;
+    Object.defineProperties(group, {
+      clientWidth: { get: () => width },
+      scrollWidth: { value: 812 },
+    });
+    vi.spyOn(group, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 0, width, 40),
+    );
+    vi.spyOn(selected, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(708 - group.scrollLeft, 0, 100, 32),
+    );
+    resize();
+    expect(group.scrollLeft).toBe(0);
+    width = 375;
+    resize();
+    expect(group.scrollLeft).toBe(437);
+    group.scrollLeft = 0;
+    rerender(
+      <AnimatedTabs
+        {...props}
+        items={[{ value: "first", label: "新增" }, item]}
+      />,
+    );
+    expect(group.scrollLeft).toBe(437);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected).not.toHaveFocus();
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

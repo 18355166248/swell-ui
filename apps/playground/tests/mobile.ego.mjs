@@ -46,9 +46,7 @@ async function swipe(selector, dx, dy) {
     touchPoints: [],
   });
 }
-async function checkDismissBoundary(frameHeight) {
-  await click(".mobile-list button:first-child");
-  await heightIs(0.45);
+async function waitForPanelEntry() {
   // 弹簧入场接近终点时仍有位移，等面板静止后再读取亚像素高度。
   await page.waitForFunction(
     (selector) => {
@@ -67,6 +65,11 @@ async function checkDismissBoundary(frameHeight) {
     sheet,
     { timeout: 4000 },
   );
+}
+async function checkDismissBoundary(frameHeight) {
+  await click(".mobile-list button:first-child");
+  await heightIs(0.45);
+  await waitForPanelEntry();
   const [actual, start] = await page.evaluate(() => [
     document.querySelector(".mobile-phone").clientHeight,
     document
@@ -363,6 +366,8 @@ try {
   await click(".mobile-list button:last-child");
   await page.waitForSelector(".mobile-toast .sw-toast");
   await click(".mobile-list button:nth-child(2)");
+  // 抽屉入场期间按钮仍在移动，等待位置稳定后再点击。
+  await waitForPanelEntry();
   await click('role:button[name="加入收藏"]');
   await noPanel();
   await page.waitForSelector(".mobile-toast .sw-toast");

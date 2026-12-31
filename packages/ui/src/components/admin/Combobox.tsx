@@ -1,7 +1,9 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import { useComposedRefs } from "motion/react";
 import {
+  useCallback,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -54,6 +56,7 @@ export function Combobox({
   onValueChange,
   placeholder = "搜索选项",
   name,
+  required,
   disabled,
   ref,
   onKeyDown,
@@ -74,6 +77,14 @@ export function Combobox({
   const open = expanded && !disabled;
   const current = value ?? internal;
   const selected = Array.isArray(current) ? current : current ? [current] : [];
+  // 隐藏输入负责提交，搜索框仅承载真实选值的校验结果和浏览器聚焦。
+  const missing = required && !selected.length;
+  useLayoutEffect(() => {
+    if (!missing) return;
+    const node = input.current;
+    node?.setCustomValidity("请选择一项");
+    return () => node?.setCustomValidity("");
+  }, [missing]);
   const labels = selected
     .map((key) => options.find((item) => item.value === key)?.label ?? key)
     .join("、");
@@ -83,8 +94,20 @@ export function Combobox({
   );
   const enabled = filtered.filter((item) => !item.disabled);
   const active = enabled.find((item) => item.value === highlight);
-  const optionId = (item: ComboboxOption) =>
-    listId + "-" + filtered.indexOf(item);
+  const activeId =
+    open && active ? listId + "-" + filtered.indexOf(active) : undefined;
+  // Portal 可能晚于按键处理挂载，筛选回填也会让同一项换位置。
+  const revealActive = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || node.id !== activeId) return;
+      // Radix 定位后才会写入列表可用高度，挂载当帧滚动可能仍无溢出。
+      const frame = requestAnimationFrame(() => {
+        node.scrollIntoView?.({ block: "nearest" });
+      });
+      return () => cancelAnimationFrame(frame);
+    },
+    [activeId],
+  );
   function close() {
     setExpanded(false);
     setQuery("");
@@ -140,12 +163,11 @@ export function Combobox({
             ref={inputRef}
             disabled={disabled}
             role="combobox"
+            aria-required={required ?? props["aria-required"]}
             aria-autocomplete="list"
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
-            aria-activedescendant={
-              open && active ? optionId(active) : undefined
-            }
+            aria-activedescendant={activeId}
             className="sw-control swell:h-10 swell:min-w-0 swell:flex-1 swell:cursor-text swell:truncate swell:placeholder:text-sw-muted swell:focus-visible:outline-none swell:pointer-coarse:min-h-11"
             value={open ? query : labels}
             placeholder={labels || placeholder}
@@ -183,9 +205,6 @@ export function Combobox({
                 const next =
                   enabled[(index + step + enabled.length) % enabled.length];
                 setHighlight(next.value);
-                document
-                  .getElementById(optionId(next))
-                  ?.scrollIntoView?.({ block: "nearest" });
               } else if (event.key === "Enter" && open) {
                 event.preventDefault();
                 if (active || enabled[0]) choose(active ?? enabled[0]);
@@ -252,6 +271,7 @@ export function Combobox({
             <div
               key={item.value}
               role="option"
+              ref={active === item ? revealActive : undefined}
               id={listId + "-" + index}
               aria-selected={selected.includes(item.value)}
               aria-disabled={item.disabled}

@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   Alert,
@@ -339,4 +340,180 @@ it("Sidebar 窄屏使用抽屉，Esc 关闭", async () => {
   );
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it.each([
+  ["Input", <Input id="name" aria-describedby="external" />],
+  ["Textarea", <Textarea id="name" aria-describedby="external" />],
+  [
+    "Select",
+    <Select id="name" aria-describedby="external" options={options} />,
+  ],
+  [
+    "SelectTrigger",
+    <Select>
+      <SelectTrigger id="name" aria-describedby="external">
+        选择
+      </SelectTrigger>
+    </Select>,
+  ],
+  [
+    "Combobox",
+    <Combobox id="name" aria-describedby="external" options={options} />,
+  ],
+] as const)("Field 在 %s 水合前已关联显式 id、描述和错误", (_, control) => {
+  const html = renderToString(
+    <Field id="wrapper">
+      <FieldLabel>名称</FieldLabel>
+      <div id="layout">{control}</div>
+      <>
+        <FieldDescription id="help">帮助</FieldDescription>
+        <FieldError>错误</FieldError>
+      </>
+      <Field>
+        <Input id="other" />
+        <FieldError id="nested">其他错误</FieldError>
+      </Field>
+    </Field>,
+  );
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  expect(doc.querySelector("label")?.htmlFor).toBe("name");
+  const input = doc.getElementById("name")!;
+  expect(input.getAttribute("aria-describedby")).toBe(
+    "external help wrapper-error",
+  );
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(doc.getElementById("wrapper-error")?.textContent).toBe("错误");
+  expect(doc.getElementById("other")?.getAttribute("aria-describedby")).toBe(
+    "nested",
+  );
+});
+
+it.each([false, true])(
+  "Combobox multiple=%s 必填只校验已选值，无效搜索不能提交",
+  (multiple) => {
+    const submit = vi.fn();
+    render(
+      <Form
+        aria-label="必填"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget).getAll("owner"));
+        }}
+      >
+        <Combobox name="owner" required multiple={multiple} options={options} />
+      </Form>,
+    );
+    const form = screen.getByRole("form") as HTMLFormElement;
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "xyz" } });
+    form.requestSubmit();
+    expect(submit).not.toHaveBeenCalled();
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).not.toHaveAttribute("required");
+    fireEvent.change(input, { target: { value: "甲" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.click(input);
+    expect(input).toHaveValue("");
+    form.requestSubmit();
+    expect(submit).toHaveBeenCalledWith(["a"]);
+    fireEvent.click(screen.getByLabelText("清空选择"));
+    form.requestSubmit();
+    expect(submit).toHaveBeenCalledOnce();
+  },
+);
+it("Combobox 受控值和 required 变化立即更新表单有效性", () => {
+  const view = (value: string, required = true) => (
+    <Combobox required={required} value={value} options={options} />
+  );
+  const { rerender } = render(view(""));
+  const input = screen.getByRole("combobox") as HTMLInputElement;
+  expect(input.checkValidity()).toBe(false);
+  rerender(view("a"));
+  expect(input.checkValidity()).toBe(true);
+  rerender(view(""));
+  expect(input.checkValidity()).toBe(false);
+  rerender(view("", false));
+  expect(input.checkValidity()).toBe(true);
+});
+it("Combobox 从关闭状态向上打开、筛选后恢复列表都滚动至高亮项", async () => {
+  const scroll = vi.fn();
+  const prototype = HTMLElement.prototype;
+  const previous = Object.getOwnPropertyDescriptor(prototype, "scrollIntoView");
+  Object.defineProperty(prototype, "scrollIntoView", {
+    value: scroll,
+    configurable: true,
+  });
+  try {
+    const long = Array.from({ length: 60 }, (_, n) => ({
+      label: "姓名" + n,
+      value: String(n),
+    }));
+    render(<Combobox multiple options={long} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    const last = screen.getByText("姓名59");
+    await waitFor(() => expect(scroll.mock.contexts).toContain(last));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    fireEvent.change(input, { target: { value: "姓名59" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", last.id);
+    scroll.mockClear();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getAllByRole("option")).toHaveLength(60);
+    await waitFor(() => expect(scroll.mock.contexts).toContain(last));
+    expect(input).toHaveAttribute("aria-activedescendant", last.id);
+  } finally {
+    if (previous) Object.defineProperty(prototype, "scrollIntoView", previous);
+    else Reflect.deleteProperty(prototype, "scrollIntoView");
+  }
+});
+it("Tabs 非活动面板强制隐藏，切换后恢复宿主布局", () => {
+  render(
+    <Tabs defaultValue="a">
+      <TabsList>
+        <TabsTrigger value="a">甲</TabsTrigger>
+        <TabsTrigger value="b">乙</TabsTrigger>
+      </TabsList>
+      <TabsContent value="a" className="swell:flex">
+        面板甲
+      </TabsContent>
+      <TabsContent value="b" style={{ display: "grid" }}>
+        面板乙
+      </TabsContent>
+    </Tabs>,
+  );
+  expect(screen.getByText("面板乙")).toHaveStyle({ display: "none" });
+  fireEvent.click(screen.getByText("乙"));
+  expect(screen.getByText("面板甲")).toHaveStyle({ display: "none" });
+  expect(screen.getByText("面板乙")).toHaveStyle({ display: "grid" });
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+});
+it("Tabs 未选中或移除活动项时只保留首个可用键盘入口", () => {
+  const view = (show: boolean) => (
+    <Tabs>
+      <TabsList>
+        <TabsTrigger value="x" disabled>
+          不可用
+        </TabsTrigger>
+        <TabsTrigger value="a">甲</TabsTrigger>
+        {show && <TabsTrigger value="b">乙</TabsTrigger>}
+        <TabsTrigger value="c">丙</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+  const { rerender } = render(view(true));
+  const stops = () =>
+    screen
+      .getAllByRole("tab")
+      .filter((tab) => tab.tabIndex === 0)
+      .map((tab) => tab.textContent);
+  expect(stops()).toEqual(["甲"]);
+  fireEvent.click(screen.getByText("乙"));
+  expect(stops()).toEqual(["乙"]);
+  rerender(view(false));
+  expect(stops()).toEqual(["甲"]);
+  fireEvent.keyDown(screen.getByText("甲"), { key: "ArrowRight" });
+  expect(screen.getByText("丙")).toHaveFocus();
+  expect(stops()).toEqual(["丙"]);
 });

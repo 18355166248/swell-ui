@@ -1,4 +1,5 @@
 // 在生产预览入口运行，保留部署子路径。Ego 注入 page，调用方式见 activation.ego.mjs。
+// 子路径构建后先运行 pnpm --filter @swell/playground exec node tests/build-admin-fixture.mjs。
 const assert = (await import("node:assert/strict")).default;
 async function click(selector) {
   await page.snapshot({ scope: "full_page" });
@@ -34,13 +35,121 @@ async function layout(phone) {
   });
   assert.deepEqual(result, [true, true, phone, "auto", true]);
 }
+async function checkContracts() {
+  const home = new URL(".", await page.url());
+  await page.goto(new URL("tests/admin/index.html", home).href);
+  await page.waitForSelector("#owner");
+  const associations = () =>
+    page.evaluate(() => {
+      const control = document.querySelector("#owner");
+      return [
+        document.querySelector("label").control === control,
+        control.getAttribute("aria-describedby"),
+        control.getAttribute("aria-invalid"),
+      ];
+    });
+  const expected = [true, "help owner-field-error", "true"];
+  assert.deepEqual(await associations(), expected);
+  await click("#hydrate");
+  await page.waitForFunction(
+    () => document.querySelector("#owner").validity.customError,
+  );
+  assert.deepEqual(await associations(), expected);
+
+  const stops = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[role=tab][tabindex="0"]')].map(
+        (item) => item.textContent,
+      ),
+    );
+  const visible = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("[role=tabpanel]")]
+        .filter((panel) => getComputedStyle(panel).display !== "none")
+        .map((panel) => panel.textContent),
+    );
+  assert.deepEqual(await stops(), ["第一项"]);
+  assert.deepEqual(await visible(), []);
+  await click('role:tab[name="第二项"]');
+  assert.deepEqual(await visible(), ["第二面板"]);
+  assert.deepEqual(await stops(), ["第二项"]);
+  await click('role:button[name="移除第二项"]');
+  assert.deepEqual(await stops(), ["第一项"]);
+  await page.focus('[role=tab][tabindex="0"]');
+  await page.keyboard.press("ArrowRight");
+  assert.deepEqual(await visible(), ["最后面板"]);
+  assert.deepEqual(await stops(), ["最后一项"]);
+
+  const submitted = () =>
+    page.evaluate(() => {
+      const form = document.querySelector("form");
+      let result = null;
+      function collect(event) {
+        event.preventDefault();
+        result = new FormData(form).getAll("owner");
+      }
+      form.addEventListener("submit", collect);
+      form.requestSubmit();
+      form.removeEventListener("submit", collect);
+      return result;
+    });
+  const activeVisible = () =>
+    page.waitForFunction(
+      () => {
+        const list = document.querySelector("[role=listbox]");
+        const item = document.getElementById(
+          document
+            .querySelector("#owner")
+            .getAttribute("aria-activedescendant"),
+        );
+        if (
+          !item ||
+          item.textContent !== "主播59" ||
+          !list ||
+          list.scrollTop <= 0
+        )
+          return false;
+        const bounds = list.getBoundingClientRect();
+        const rect = item.getBoundingClientRect();
+        return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+      },
+      undefined,
+      { timeout: 4000 },
+    );
+  await click("#owner");
+  await page.fill("#owner", "xyz");
+  assert.equal(await submitted(), null);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("[role=combobox][aria-expanded=false]");
+  await page.keyboard.press("ArrowUp");
+  await activeVisible();
+  await page.fill("#owner", "主播59");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await activeVisible();
+  assert.deepEqual(await submitted(), ["owner-59"]);
+  await page.keyboard.press("Escape");
+  await click("#owner");
+  assert.equal(
+    await page.evaluate(() => document.querySelector("#owner").value),
+    "",
+  );
+  assert.deepEqual(await submitted(), ["owner-59"]);
+  await button("清空选择");
+  assert.equal(await submitted(), null);
+  console.log(
+    "SSR 和水合关联、原生必填与提交值、长列表高亮滚动、面板互斥、动态标签键盘入口通过",
+  );
+  await page.goto(new URL("#admin", home).href);
+}
+
 try {
   await page.cdp("egoAutomated.disable");
   await page.cdp("Runtime.enable");
   await page.cdp("Log.enable");
   await page.events();
   await viewport(1440);
-  await page.goto(new URL("#admin", await page.url()).href);
+  await checkContracts();
   await page.reload();
   await page.waitForSelector(".admin-workspace table");
   await layout(false);

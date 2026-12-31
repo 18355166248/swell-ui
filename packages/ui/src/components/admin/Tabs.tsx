@@ -1,8 +1,10 @@
-import { motion } from "motion/react";
+import { motion, useComposedRefs } from "motion/react";
 import {
   createContext,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentProps,
 } from "react";
@@ -44,16 +46,48 @@ export function Tabs({
     </Context.Provider>
   );
 }
+function tabButtons(list: HTMLDivElement) {
+  return Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+}
+
+function syncTabStop(list: HTMLDivElement) {
+  const items = tabButtons(list);
+  const stop =
+    items.find(
+      (item) => !item.disabled && item.getAttribute("aria-selected") === "true",
+    ) ?? items.find((item) => !item.disabled);
+  for (const item of items) {
+    const index = item === stop ? 0 : -1;
+    if (item.tabIndex !== index) item.tabIndex = index;
+  }
+}
+
 export function TabsList({
+  ref,
   className,
   onKeyDown,
   ...props
 }: ComponentProps<"div">) {
   const { orientation } = useContext(Context)!;
   const vertical = orientation === "vertical";
+  const list = useRef<HTMLDivElement>(null);
+  const listRef = useComposedRefs(ref, list);
+  // 以实际挂载顺序为准，子组件独立增删或禁用标签也要保留一个键盘入口。
+  useLayoutEffect(() => syncTabStop(list.current!));
+  useLayoutEffect(() => {
+    const node = list.current!;
+    const observer = new MutationObserver(() => syncTabStop(node));
+    observer.observe(node, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["disabled"],
+    });
+    return () => observer.disconnect();
+  }, []);
   return (
     <div
       {...props}
+      ref={listRef}
       role="tablist"
       aria-orientation={orientation}
       className={cn(
@@ -64,10 +98,8 @@ export function TabsList({
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
-        const tabs = Array.from(
-          event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            '[role="tab"]:not(:disabled)',
-          ),
+        const tabs = tabButtons(event.currentTarget).filter(
+          (item) => !item.disabled,
         );
         const index = tabs.indexOf(event.target as HTMLButtonElement);
         if (index < 0) return;
@@ -111,7 +143,7 @@ export function TabsTrigger({
       id={tabs.id + "-tab-" + encodeURIComponent(value)}
       aria-controls={tabs.id + "-panel-" + encodeURIComponent(value)}
       aria-selected={active}
-      tabIndex={active || tabs.value === undefined ? 0 : -1}
+      tabIndex={active && !props.disabled ? 0 : -1}
       className={cn(
         "sw-control swell:relative swell:px-1 swell:py-2 swell:text-sm swell:font-medium swell:text-sw-muted swell:aria-selected:text-sw-accent swell:disabled:opacity-40",
         className,
@@ -149,6 +181,9 @@ export function TabsContent({ value, ...props }: TabsContentProps) {
       id={tabs.id + "-panel-" + encodeURIComponent(value)}
       aria-labelledby={tabs.id + "-tab-" + encodeURIComponent(value)}
       hidden={value !== tabs.value}
+      style={
+        value === tabs.value ? props.style : { ...props.style, display: "none" }
+      }
     />
   );
 }

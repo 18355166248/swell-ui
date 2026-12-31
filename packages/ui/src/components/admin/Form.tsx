@@ -1,11 +1,18 @@
 import {
+  Children,
+  isValidElement,
   useId,
   useContext,
   useState,
   useLayoutEffect,
   type ComponentProps,
+  type ReactNode,
 } from "react";
 import { cn } from "../../utils/cn.js";
+import { Input } from "../Input.js";
+import { Textarea } from "../Textarea.js";
+import { Select, SelectTrigger } from "../Select.js";
+import { Combobox } from "./Combobox.js";
 import { Label, type LabelProps } from "../Label.js";
 import { FieldContext } from "./FieldContext.js";
 
@@ -16,12 +23,47 @@ export function Form({ className, ...props }: FormProps) {
   );
 }
 
+// SSR 不执行布局副作用，先从声明的子元素读取关联信息。嵌套 Field 管理自己的控件。
+function initialField(children: ReactNode, id: string) {
+  const field: { controlId?: string; description?: string; error?: string } =
+    {};
+  function visit(nodes: ReactNode) {
+    Children.forEach(nodes, (child) => {
+      if (
+        !isValidElement<{ id?: string; children?: ReactNode }>(child) ||
+        child.type === Field
+      )
+        return;
+      const { type, props } = child;
+      if (type === FieldDescription)
+        field.description = props.id ?? id + "-description";
+      else if (type === FieldError) field.error = props.id ?? id + "-error";
+      else if (
+        type === Input ||
+        type === Textarea ||
+        type === SelectTrigger ||
+        type === Combobox
+      )
+        field.controlId = props.id;
+      else {
+        if (type === Select) field.controlId = props.id;
+        visit(props.children);
+      }
+    });
+  }
+  visit(children);
+  return field;
+}
+
 export type FieldProps = ComponentProps<"div"> & { invalid?: boolean };
 export function Field({ id, invalid, className, ...props }: FieldProps) {
   const generated = useId();
-  const [controlId, setControlId] = useState<string>();
-  const [description, setDescription] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [initial] = useState(() =>
+    initialField(props.children, id ?? generated),
+  );
+  const [controlId, setControlId] = useState(initial.controlId);
+  const [description, setDescription] = useState(initial.description);
+  const [error, setError] = useState(initial.error);
   return (
     <FieldContext.Provider
       value={{

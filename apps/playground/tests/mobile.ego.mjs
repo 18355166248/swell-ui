@@ -49,6 +49,24 @@ async function swipe(selector, dx, dy) {
 async function checkDismissBoundary(frameHeight) {
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
+  // 弹簧入场接近终点时仍有位移，等面板静止后再读取亚像素高度。
+  await page.waitForFunction(
+    (selector) => {
+      const panel = document.querySelector(selector);
+      return (
+        panel?.dataset.state === "open" &&
+        getComputedStyle(panel).transform === "none" &&
+        !panel
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation.pending || animation.playState === "running",
+          )
+      );
+    },
+    sheet,
+    { timeout: 4000 },
+  );
   const [actual, start] = await page.evaluate(() => [
     document.querySelector(".mobile-phone").clientHeight,
     document
@@ -64,7 +82,7 @@ async function checkDismissBoundary(frameHeight) {
         const panel = document.querySelector(".mobile-phone [role=dialog]");
         return (
           panel?.dataset.state === "open" &&
-          panel.getBoundingClientRect().height === start &&
+          Math.abs(panel.getBoundingClientRect().height - start) < 0.01 &&
           !panel
             .getAnimations()
             .some((animation) => animation.transitionProperty === "height")

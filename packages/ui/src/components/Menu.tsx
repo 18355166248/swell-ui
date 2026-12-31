@@ -59,7 +59,7 @@ export type ItemProps = ComponentProps<typeof Dropdown.Item> & {
   inset?: boolean;
 };
 const itemClass =
-  "swell:flex swell:cursor-default swell:items-center swell:gap-2 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:outline-none swell:data-highlighted:bg-sw-soft swell:data-disabled:pointer-events-none swell:data-disabled:opacity-45 swell:[&_svg]:size-4 swell:[&_svg]:shrink-0";
+  "swell:flex swell:min-w-0 swell:wrap-anywhere swell:cursor-default swell:items-center swell:gap-2 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:outline-none swell:data-highlighted:bg-sw-soft swell:data-highlighted:focus-visible:outline-solid swell:data-highlighted:focus-visible:outline-2 swell:data-highlighted:focus-visible:-outline-offset-2 swell:data-highlighted:focus-visible:outline-sw-accent swell:data-disabled:pointer-events-none swell:data-disabled:opacity-45 swell:[&_svg]:size-4 swell:[&_svg]:shrink-0";
 
 // 两种菜单共用 Radix Menu 的交互协议，各自保留独立的开关和 Portal 上下文。
 export function createMenuParts(
@@ -148,7 +148,8 @@ export function createMenuParts(
       ...(!present && exitInteraction),
       style: present ? style : { ...style, pointerEvents: "none" as const },
       className: cn(
-        "sw-box sw-floating swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-40 swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        "sw-box sw-floating sw-menu swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-[min(10rem,var(--sw-menu-width))] swell:max-w-[var(--sw-menu-width)] swell:wrap-anywhere swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        panelProps.sub && "sw-submenu swell:relative",
         originClass,
         surfaceClass(surface),
         className,

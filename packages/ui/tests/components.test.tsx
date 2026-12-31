@@ -1592,6 +1592,10 @@ describe("Radix 浮层", () => {
         const item = await screen.findByRole("menuitem", { name: "归档" });
         const sub = item.closest<HTMLElement>('[role="menu"]')!;
         expect(host).not.toContainElement(sub);
+        expect(sub).toHaveClass("sw-submenu", "swell:wrap-anywhere");
+        expect(item).toHaveClass(
+          "swell:data-highlighted:focus-visible:-outline-offset-2",
+        );
         fireEvent.click(item);
         expect(select).toHaveBeenCalledOnce();
         expect(change).toHaveBeenLastCalledWith(false);

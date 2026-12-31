@@ -165,10 +165,10 @@ export function ResizableHandle({
       aria-valuemin={limits.min}
       aria-valuemax={limits.max}
       className={cn(
-        "sw-box swell:relative swell:shrink-0 swell:touch-none swell:bg-sw-line swell:select-none swell:before:absolute swell:before:-inset-1 swell:hover:bg-sw-accent swell:focus-visible:bg-sw-accent swell:focus-visible:outline-sw-accent",
+        "sw-box swell:relative swell:shrink-0 swell:touch-none swell:bg-sw-line swell:select-none swell:before:absolute swell:before:-inset-1 swell:after:absolute swell:after:inset-0 swell:after:m-auto swell:after:rounded-full swell:after:bg-sw-muted swell:hover:after:bg-sw-accent swell:focus-visible:after:bg-sw-accent swell:hover:bg-sw-accent swell:focus-visible:bg-sw-accent swell:focus-visible:outline-sw-accent",
         vertical
-          ? "swell:h-px swell:cursor-row-resize"
-          : "swell:w-px swell:cursor-col-resize",
+          ? "swell:h-px swell:cursor-row-resize swell:after:h-[3px] swell:after:w-6"
+          : "swell:w-px swell:cursor-col-resize swell:after:w-[3px] swell:after:h-6",
         className,
       )}
       onKeyDown={(event) => {

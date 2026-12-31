@@ -175,6 +175,7 @@ function PanelPortal({
           : sharedLayoutId
             ? "swell:inset-0 swell:m-auto swell:h-fit swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:rounded-sw-panel"
             : "swell:top-1/2 swell:left-1/2 swell:max-h-[85dvh] swell:w-[min(28rem,calc(100%-2rem))] swell:-translate-1/2 swell:rounded-sw-panel",
+        showCloseButton && "swell:[&_.sw-dialog-title]:pr-9",
         surfaceClass(surface),
         className,
         !present && "swell:pointer-events-none",

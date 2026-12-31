@@ -16,7 +16,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
     <RadixCheckbox.Root
       {...props}
       className={cn(
-        "sw-control swell:peer swell:inline-flex swell:size-4 swell:shrink-0 swell:items-center swell:justify-center swell:rounded-sm swell:border swell:border-sw-track swell:text-white swell:transition-colors swell:data-[state=checked]:border-sw-accent swell:data-[state=checked]:bg-sw-accent swell:data-[state=indeterminate]:border-sw-accent swell:data-[state=indeterminate]:bg-sw-accent swell:disabled:opacity-50",
+        "sw-control swell:peer swell:inline-flex swell:size-4 swell:shrink-0 swell:items-center swell:justify-center swell:rounded-sm swell:border swell:border-sw-track swell:text-sw-on-accent swell:transition-colors swell:data-[state=checked]:border-sw-accent swell:data-[state=checked]:bg-sw-accent swell:data-[state=indeterminate]:border-sw-accent swell:data-[state=indeterminate]:bg-sw-accent swell:disabled:opacity-50",
         className,
       )}
     >

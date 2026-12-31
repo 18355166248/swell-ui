@@ -1,5 +1,5 @@
 import { LayoutGroup, motion } from "motion/react";
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { spring } from "../motion/presets.js";
 import { cn } from "../utils/cn.js";
 
@@ -11,6 +11,16 @@ export type AnimatedTabsProps<T extends string = string> = {
   className?: string;
 };
 
+// 仅滚动分段栏，避免受控选中项在挂载时带动整页滚动。
+function reveal(button: HTMLButtonElement) {
+  const group = button.parentElement;
+  if (!group || group.scrollWidth <= group.clientWidth) return;
+  const { left, right } = group.getBoundingClientRect();
+  const rect = button.getBoundingClientRect();
+  if (rect.left < left + 4) group.scrollLeft += rect.left - left - 4;
+  else if (rect.right > right - 4) group.scrollLeft += rect.right - right + 4;
+}
+
 // 分段筛选器可以控制多个区域，使用按下态按钮，无需宿主额外绑定 tabpanel。
 export function AnimatedTabs<T extends string>({
   items,
@@ -20,22 +30,29 @@ export function AnimatedTabs<T extends string>({
   "aria-label": label,
 }: AnimatedTabsProps<T>) {
   const id = useId();
+  const selected = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (selected.current) reveal(selected.current);
+  }, [value]);
   return (
     <LayoutGroup id={id}>
-      <div
+      <motion.div
+        layoutScroll
         role="group"
         aria-label={label}
         className={cn(
-          "sw-tabs swell:inline-flex swell:items-center swell:rounded-full swell:p-1",
+          "sw-box sw-tabs swell:inline-flex swell:min-w-0 swell:max-w-full swell:overflow-x-auto swell:[scrollbar-width:none] swell:[&::-webkit-scrollbar]:hidden swell:items-center swell:rounded-full swell:p-1",
           className,
         )}
       >
         {items.map((item, index) => (
           <button
             key={item.value}
+            ref={item.value === value ? selected : undefined}
+            onFocus={(event) => reveal(event.currentTarget)}
             type="button"
             aria-pressed={item.value === value}
-            className="sw-control swell:relative swell:rounded-full swell:px-4 swell:py-2 swell:text-sm swell:whitespace-nowrap"
+            className="sw-control swell:relative swell:shrink-0 swell:focus-visible:outline-offset-1 swell:rounded-full swell:px-4 swell:py-2 swell:text-sm swell:whitespace-nowrap"
             onClick={() => onValueChange(item.value)}
             onKeyDown={(event) => {
               const keys: Record<string, number> = {
@@ -68,7 +85,7 @@ export function AnimatedTabs<T extends string>({
             </span>
           </button>
         ))}
-      </div>
+      </motion.div>
     </LayoutGroup>
   );
 }

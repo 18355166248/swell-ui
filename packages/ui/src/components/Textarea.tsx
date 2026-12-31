@@ -21,7 +21,7 @@ export function Textarea({
   rows = 3,
   ...props
 }: TextareaProps) {
-  const fieldProps = useFieldControl(props);
+  const { controlProps, invalid } = useFieldControl(props, error);
   const reduced = useMotionPreference();
   const transition = {
     duration: reduced ? 0 : 0.26,
@@ -36,16 +36,13 @@ export function Textarea({
     >
       <textarea
         {...props}
-        {...fieldProps}
+        {...controlProps}
         rows={rows}
         data-size={size}
-        aria-invalid={
-          error || (fieldProps["aria-invalid"] ?? props["aria-invalid"])
-        }
         className={cn(
-          "sw-control swell:block swell:w-full swell:cursor-text swell:resize-y swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-ink swell:transition-colors swell:placeholder:text-sw-muted swell:focus:outline-2 swell:focus:outline-offset-2 swell:focus:outline-sw-accent",
+          "sw-control swell:block swell:w-full swell:cursor-text swell:resize-y swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-ink swell:transition-colors swell:placeholder:text-sw-muted swell:focus:outline-solid swell:focus:outline-2 swell:focus:outline-offset-2 swell:focus:outline-sw-accent",
           sizes[size],
-          error
+          invalid
             ? "swell:border-sw-danger"
             : "swell:border-sw-line swell:focus:border-sw-accent",
           className,

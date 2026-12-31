@@ -203,7 +203,7 @@ function Toast({ id, message, variant, duration }: ToastItem) {
       <Icon
         size={18}
         aria-hidden
-        className="swell:shrink-0 swell:text-[var(--sw-toast-color)]"
+        className="swell:shrink-0 swell:text-[color:var(--sw-toast-icon)]"
       />
       <div
         role={variant === "error" ? "alert" : "status"}

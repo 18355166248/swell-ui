@@ -157,7 +157,7 @@ export function CommandInput({
 }: CommandInputProps) {
   const ctx = useContext(Context)!;
   return (
-    <div className="sw-box swell:flex swell:items-center swell:gap-3 swell:border-b swell:border-sw-line swell:px-4">
+    <div className="sw-box swell:flex swell:items-center swell:gap-3 swell:border-b swell:border-sw-line swell:focus-within:border-sw-accent swell:focus-within:shadow-[inset_0_-1px_var(--sw-accent)] swell:px-4">
       <Search aria-hidden size={17} className="swell:text-sw-muted" />
       <input
         aria-label="搜索命令"
@@ -170,7 +170,7 @@ export function CommandInput({
         aria-activedescendant={ctx.active}
         value={ctx.query}
         className={cn(
-          "sw-control swell:h-12 swell:min-w-0 swell:flex-1 swell:cursor-text swell:focus-visible:outline-none",
+          "sw-control swell:h-12 swell:min-w-0 swell:flex-1 swell:cursor-text swell:placeholder:text-sw-muted swell:focus-visible:outline-none",
           className,
         )}
         onChange={(event) => {

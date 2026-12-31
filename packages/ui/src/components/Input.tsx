@@ -1,4 +1,4 @@
-import { useFieldControl } from "./admin/FieldContext.js";
+import { useFieldControl, fieldWrapperBorder } from "./admin/FieldContext.js";
 import { X } from "lucide-react";
 import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
 import {
@@ -45,7 +45,7 @@ export function Input({
 }: InputProps) {
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!, []);
-  const fieldProps = useFieldControl(props);
+  const { controlProps, invalid } = useFieldControl(props, error);
   const reduced = useMotionPreference();
   const shake = {
     duration: reduced ? 0 : 0.26,
@@ -85,9 +85,7 @@ export function Input({
       className={cn(
         "sw-box sw-input swell:inline-flex swell:min-w-0 swell:items-center swell:gap-2 swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-muted swell:transition-colors",
         sizes[size],
-        error
-          ? "swell:border-sw-danger swell:focus-within:outline-2 swell:focus-within:outline-offset-2 swell:focus-within:outline-sw-accent"
-          : "swell:border-sw-line swell:focus-within:border-sw-accent",
+        invalid ? fieldWrapperBorder.invalid : fieldWrapperBorder.normal,
         disabled && "swell:opacity-55",
         className,
       )}
@@ -102,15 +100,12 @@ export function Input({
       )}
       <input
         {...props}
-        {...fieldProps}
+        {...controlProps}
         ref={input}
         value={value}
         defaultValue={defaultValue}
         disabled={disabled}
         readOnly={readOnly}
-        aria-invalid={
-          error || (fieldProps["aria-invalid"] ?? props["aria-invalid"])
-        }
         className="sw-control sw-input-field swell:h-full swell:min-w-0 swell:flex-1 swell:cursor-text swell:text-sw-ink swell:placeholder:text-sw-muted swell:focus-visible:outline-none"
         onChange={(event) => {
           if (value === undefined) setFilled(!!event.currentTarget.value);

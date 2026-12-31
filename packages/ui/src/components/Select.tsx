@@ -140,7 +140,7 @@ export function SelectTrigger({
 }: SelectTriggerProps) {
   const { visible, mounted, trigger } = useContext(SelectContext)!;
   const triggerRef = useComposedRefs(ref, trigger);
-  const field = useFieldControl(props);
+  const { controlProps, invalid } = useFieldControl(props);
   return (
     <RadixSelect.Trigger
       // forceMount 期间保留触发器供退场时读屏聚焦。
@@ -148,10 +148,13 @@ export function SelectTrigger({
       ref={triggerRef}
       data-size={size}
       {...props}
-      {...field}
+      {...controlProps}
       className={cn(
-        "sw-control sw-select-trigger swell:inline-flex swell:items-center swell:justify-between swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:data-placeholder:text-sw-muted swell:disabled:opacity-55",
+        "sw-control sw-select-trigger swell:inline-flex swell:min-w-0 swell:max-w-full swell:items-center swell:justify-between swell:rounded-sw-control swell:border swell:bg-sw-surface swell:text-sw-ink swell:data-placeholder:text-sw-muted swell:disabled:opacity-55",
         sizes[size],
+        invalid
+          ? "swell:border-sw-danger swell:focus:outline-solid swell:focus:outline-2 swell:focus:outline-offset-2 swell:focus:outline-sw-accent"
+          : "swell:border-sw-line",
         className,
       )}
     >
@@ -220,7 +223,7 @@ export function SelectContent({
 
   const viewport = (
     <RadixSelect.Viewport
-      className="swell:p-1"
+      className="swell:min-w-0 swell:p-1"
       onKeyDown={(event) => {
         // 等 Radix Item 完成选值再取消 Enter 的默认点击，避免焦点返回触发器后重开。
         if (
@@ -249,7 +252,7 @@ export function SelectContent({
         {...(exiting && exitInteraction)}
         onCloseAutoFocus={(event) => closeAutoFocus(event, exiting)}
         className={cn(
-          "sw-box swell:z-50 swell:max-h-[var(--radix-select-content-available-height)] swell:min-w-[var(--radix-select-trigger-width)] swell:origin-[var(--radix-select-content-transform-origin)] swell:overflow-hidden swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:shadow-sw-raised",
+          "sw-box swell:z-50 swell:max-h-[var(--radix-select-content-available-height)] swell:min-w-[min(var(--radix-select-trigger-width,0px),var(--radix-select-content-available-width,calc(100vw-1rem)))] swell:max-w-[var(--radix-select-content-available-width,calc(100vw-1rem))] swell:wrap-anywhere swell:origin-[var(--radix-select-content-transform-origin)] swell:overflow-hidden swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:shadow-sw-raised",
           surfaceClass(surface),
           className,
           exiting && "swell:pointer-events-none",
@@ -293,12 +296,12 @@ export function SelectItem({
     <RadixSelect.Item
       {...props}
       className={cn(
-        "swell:flex swell:cursor-default swell:items-center swell:justify-between swell:gap-4 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:data-highlighted:bg-sw-soft swell:data-highlighted:outline-solid swell:data-highlighted:outline-2 swell:data-highlighted:-outline-offset-2 swell:data-highlighted:outline-sw-accent swell:data-disabled:opacity-45",
+        "swell:flex swell:min-w-0 swell:wrap-anywhere swell:[&>span]:min-w-0 swell:cursor-default swell:items-center swell:justify-between swell:gap-4 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:data-highlighted:bg-sw-soft swell:data-highlighted:outline-solid swell:data-highlighted:outline-2 swell:data-highlighted:-outline-offset-2 swell:data-highlighted:outline-sw-accent swell:data-disabled:opacity-45",
         className,
       )}
     >
       <RadixSelect.ItemText>{children}</RadixSelect.ItemText>
-      <RadixSelect.ItemIndicator className="swell:inline-flex swell:text-sw-accent">
+      <RadixSelect.ItemIndicator className="swell:inline-flex swell:shrink-0 swell:text-sw-accent">
         <Check size={16} />
       </RadixSelect.ItemIndicator>
     </RadixSelect.Item>

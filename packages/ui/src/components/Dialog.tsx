@@ -34,7 +34,10 @@ export function DialogTitle({
   return (
     <RadixDialog.Title
       {...props}
-      className={cn("sw-box swell:text-lg swell:font-semibold", className)}
+      className={cn(
+        "sw-box sw-dialog-title swell:min-w-0 swell:wrap-anywhere swell:text-lg swell:font-semibold",
+        className,
+      )}
     />
   );
 }
@@ -46,7 +49,7 @@ export function DialogDescription({
     <RadixDialog.Description
       {...props}
       className={cn(
-        "sw-box swell:text-sm swell:leading-relaxed swell:text-sw-muted",
+        "sw-box swell:min-w-0 swell:wrap-anywhere swell:text-sm swell:leading-relaxed swell:text-sw-muted",
         className,
       )}
     />

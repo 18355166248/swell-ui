@@ -13,7 +13,7 @@ import {
 import { cn } from "../../utils/cn.js";
 import { Popover, PopoverAnchor, PopoverContent } from "../Popover.js";
 import type { Surface } from "../Layer.js";
-import { useFieldControl } from "./FieldContext.js";
+import { useFieldControl, fieldWrapperBorder } from "./FieldContext.js";
 
 export type ComboboxOption = {
   value: string;
@@ -89,7 +89,7 @@ export function Combobox({
   onBlur,
   ...props
 }: ComboboxProps) {
-  const field = useFieldControl(props);
+  const { controlProps, invalid } = useFieldControl(props);
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useComposedRefs(ref, input);
@@ -164,7 +164,8 @@ export function Combobox({
         <div
           ref={anchor}
           className={cn(
-            "sw-box swell:flex swell:min-w-0 swell:items-center swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:pl-3 swell:pr-2 swell:pointer-coarse:pr-0 swell:text-sm swell:text-sw-ink swell:focus-within:border-sw-accent swell:has-[[aria-invalid=true]]:border-sw-danger",
+            "sw-box swell:flex swell:min-w-0 swell:items-center swell:rounded-sw-control swell:border swell:bg-sw-surface swell:pl-3 swell:pr-2 swell:pointer-coarse:pr-0 swell:text-sm swell:text-sw-ink",
+            invalid ? fieldWrapperBorder.invalid : fieldWrapperBorder.normal,
             disabled && "swell:opacity-55",
             className,
           )}
@@ -183,7 +184,7 @@ export function Combobox({
           <input
             autoComplete="off"
             {...props}
-            {...field}
+            {...controlProps}
             ref={inputRef}
             disabled={disabled}
             role="combobox"

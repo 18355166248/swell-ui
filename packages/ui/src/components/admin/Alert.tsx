@@ -12,8 +12,8 @@ const icons = {
 const tones = {
   default: "swell:text-sw-muted",
   info: "swell:text-sw-accent",
-  success: "swell:text-emerald-600",
-  warning: "swell:text-amber-600",
+  success: "swell:text-[color:var(--sw-success-text)]",
+  warning: "swell:text-[color:var(--sw-warning-text)]",
   destructive: "swell:text-[var(--sw-danger-text)]",
 };
 export type AlertProps = ComponentProps<"div"> & {

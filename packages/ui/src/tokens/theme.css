@@ -21,6 +21,7 @@
   --color-sw-line: var(--sw-line);
   --color-sw-primary: var(--sw-primary);
   --color-sw-inverse: var(--sw-inverse);
+  --color-sw-on-accent: var(--sw-on-accent);
   --color-sw-accent: var(--sw-accent);
   --color-sw-danger: var(--sw-danger);
   --color-sw-track: var(--sw-track);
@@ -59,6 +60,9 @@
     --sw-primary: #1c1d20;
     --sw-inverse: #fff;
     --sw-accent: #1257db;
+    --sw-on-accent: #ffffff;
+    --sw-success-text: #087450;
+    --sw-warning-text: #915006;
     --sw-danger: #bf3025;
     --sw-danger-text: var(--sw-danger);
     --sw-track: #757b83;
@@ -82,6 +86,9 @@
     --sw-primary: #f3f4f5;
     --sw-inverse: #18191b;
     --sw-accent: #659aff;
+    --sw-on-accent: #0b1220;
+    --sw-success-text: #58dda9;
+    --sw-warning-text: #ffbf5e;
     --sw-danger: #c7362a;
     --sw-danger-text: #ff867a;
     --sw-track: #717680;
@@ -533,7 +540,7 @@
       [data-variant="danger"],
       [data-variant="destructive"]
     ) {
-    color: #079b72;
+    color: var(--sw-success-text);
   }
   .sw-copy[data-status="success"]::after {
     border: 1px solid currentColor;
@@ -719,6 +726,22 @@
 }
 
 @layer components {
+  /* DropdownMenu 和 ContextMenu 的宽度别名均来自各层自己的 Popper。 */
+  .sw-menu {
+    --sw-menu-width: var(--radix-popper-available-width, calc(100vw - 1rem));
+  }
+  /* 两侧都很窄时向父菜单内覆盖，至少给文字和图标留 6rem。 */
+  .sw-submenu {
+    --sw-menu-room: var(--radix-popper-available-width, calc(100vw - 1rem));
+    --sw-menu-width: max(6rem, var(--sw-menu-room));
+    --sw-menu-overlap: max(0px, 6rem - var(--sw-menu-room));
+  }
+  .sw-submenu[data-side="left"] {
+    left: var(--sw-menu-overlap);
+  }
+  .sw-submenu[data-side="right"] {
+    right: var(--sw-menu-overlap);
+  }
   .sw-floating[data-side="top"] {
     translate: 0 var(--sw-layer-offset, 0px);
   }
@@ -777,15 +800,19 @@
 
   .sw-toast {
     --sw-toast-color: var(--sw-accent);
+    --sw-toast-icon: var(--sw-accent);
   }
   .sw-toast[data-variant="success"] {
     --sw-toast-color: #079b72;
+    --sw-toast-icon: var(--sw-success-text);
   }
   .sw-toast[data-variant="warning"] {
     --sw-toast-color: #d58914;
+    --sw-toast-icon: var(--sw-warning-text);
   }
   .sw-toast[data-variant="error"] {
     --sw-toast-color: var(--sw-danger);
+    --sw-toast-icon: var(--sw-danger-text);
   }
   .sw-mesh-layer {
     --sw-mesh-a: #3f87ff;

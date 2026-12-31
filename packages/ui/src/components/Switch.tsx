@@ -21,7 +21,7 @@ export function Switch({ className, disabled, ...props }: SwitchProps) {
         {/* 交给 Radix 管理受控值和表单重置，按真实布局回弹，兼容不同宽度与 RTL。 */}
         <RadixSwitch.Thumb asChild>
           <motion.span
-            className="sw-thumb swell:block swell:h-full swell:aspect-square swell:rounded-full swell:bg-white"
+            className="sw-thumb swell:block swell:h-full swell:aspect-square swell:rounded-full swell:bg-white swell:data-[state=checked]:bg-sw-on-accent"
             layout="position"
             transition={{ ...spring, stiffness: 550, damping: 25 }}
           />

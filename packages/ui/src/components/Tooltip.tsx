@@ -84,6 +84,7 @@ function TooltipPanel({
         asChild
         side={side}
         sideOffset={sideOffset}
+        collisionPadding={8}
         {...props}
         data-surface={surface}
         {...(!present && exitInteraction)}
@@ -91,7 +92,7 @@ function TooltipPanel({
           present ? props.style : { ...props.style, pointerEvents: "none" }
         }
         className={cn(
-          "sw-box sw-floating swell:z-50 swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
+          "sw-box sw-floating swell:z-50 swell:min-w-0 swell:wrap-anywhere swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
           surfaceClass(surface),
           surface !== "default" &&
             "swell:border swell:bg-sw-surface swell:text-sw-ink",
@@ -99,7 +100,10 @@ function TooltipPanel({
         )}
       >
         <motion.div {...layerMotion}>
-          {children}
+          {/* 滚动区只包裹正文，避免裁掉伸出面板的箭头。 */}
+          <div className="swell:min-w-0 swell:max-h-[calc(var(--radix-tooltip-content-available-height)-1rem-2px)] swell:overflow-y-auto">
+            {children}
+          </div>
           {showArrow && (
             <RadixTooltip.Arrow
               aria-hidden="true"

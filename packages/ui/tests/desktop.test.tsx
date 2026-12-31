@@ -54,6 +54,10 @@ it("命令跨组循环高亮，过滤关键字和文本并跳过禁用项与输�
     </Command>,
   );
   const input = screen.getByRole("combobox");
+  expect(input).toHaveClass("swell:placeholder:text-sw-muted");
+  expect(input.parentElement).toHaveClass(
+    "swell:focus-within:border-sw-accent",
+  );
   const save = screen.getByRole("option", { name: "保存" });
   key(input, "ArrowDown");
   expect(input).toHaveAttribute("aria-activedescendant", save.id);

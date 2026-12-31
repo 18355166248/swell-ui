@@ -174,9 +174,19 @@ it.each([
   expect(input.id).toBe("title");
   expect(input).toHaveAccessibleDescription("帮助 错误");
   expect(input).toHaveAttribute("aria-invalid", "true");
+  const wrapper = input.tagName === "INPUT";
+  const border = wrapper ? input.parentElement! : input;
+  expect(border).toHaveClass(
+    "swell:border-sw-danger",
+    wrapper
+      ? "swell:focus-within:outline-sw-accent"
+      : "swell:focus:outline-sw-accent",
+  );
   rerender(view(false));
   expect(input).toHaveAccessibleDescription("帮助");
   expect(input).toHaveAttribute("aria-invalid", "false");
+  expect(border).toHaveClass("swell:border-sw-line");
+  expect(border).not.toHaveClass("swell:border-sw-danger");
 });
 it("Field 保留自定义 id 和外部描述", () => {
   render(

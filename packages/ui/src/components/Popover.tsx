@@ -110,7 +110,7 @@ function Panel({
         style={present ? style : { ...style, pointerEvents: "none" }}
         data-surface={surface}
         className={cn(
-          "sw-box sw-floating swell:z-50 swell:w-72 swell:max-w-[var(--radix-popover-content-available-width)] swell:max-h-[var(--radix-popover-content-available-height)] swell:origin-[var(--radix-popover-content-transform-origin)] swell:overflow-auto swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+          "sw-box sw-floating swell:z-50 swell:w-72 swell:min-w-0 swell:wrap-anywhere swell:max-w-[var(--radix-popover-content-available-width)] swell:max-h-[var(--radix-popover-content-available-height)] swell:origin-[var(--radix-popover-content-transform-origin)] swell:overflow-auto swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
           surfaceClass(surface),
           className,
         )}

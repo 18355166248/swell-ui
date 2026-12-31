@@ -11,9 +11,12 @@ await build({
   build: {
     outDir,
     lib: {
-      entry: "tests/admin.fixture.mjs",
+      entry: {
+        fixture: "tests/admin.fixture.mjs",
+        styles: "tests/styles.fixture.tsx",
+      },
       formats: ["es"],
-      fileName: () => "fixture.js",
+      fileName: (_, name) => name + ".js",
     },
   },
 });
@@ -28,4 +31,11 @@ await writeFile(
 <head><meta charset="utf-8"><title>后台组件回归</title><link rel="icon" href="../../swell.svg"><link rel="stylesheet" href="./styles.css"></head>
 <body><button id="hydrate">水合</button><div id="root">${renderToString(fixture)}</div>
 <script type="module" src="./fixture.js"></script></body></html>`,
+);
+await writeFile(
+  outDir + "/styles.html",
+  `<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>窄屏样式回归</title><link rel="stylesheet" href="./styles.css"></head>
+<body><div id="root"></div><script type="module" src="./styles.js"></script></body></html>`,
 );

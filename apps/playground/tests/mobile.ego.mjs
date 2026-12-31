@@ -78,6 +78,40 @@ async function waitForPanelEntry() {
     { timeout: 4000 },
   );
 }
+async function interruptDescent(dy, duration) {
+  await heightIs(0.85);
+  await waitForPanelEntry();
+  // 固定在真实 CSS 回落动画的中间帧，再用触摸事件打断，避免依赖机器执行速度。
+  const [height, remaining] = await page.evaluate(async () => {
+    const panel = document.querySelector(".mobile-phone [role=dialog]");
+    panel.querySelector("button").click();
+    await new Promise(requestAnimationFrame);
+    const animation = panel
+      .getAnimations()
+      .find((item) => item.transitionProperty === "height");
+    if (!animation) throw Error("未开始切档过渡");
+    animation.pause();
+    animation.currentTime = animation.effect.getTiming().duration * 0.2;
+    const height = panel.getBoundingClientRect().height;
+    return [
+      height,
+      height - document.querySelector(".mobile-phone").clientHeight * 0.45,
+    ];
+  });
+  assert.ok(remaining > dy);
+  await swipe(handle, 0, dy, duration);
+  await heightIs(0.45);
+  await waitForPanelEntry();
+  console.log(
+    "BottomSheet 从 85% 回落到",
+    height,
+    "px 时下划",
+    dy,
+    "px /",
+    duration,
+    "ms，保持打开并停在 45%",
+  );
+}
 async function checkDismissBoundary(frameHeight, origin) {
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
@@ -89,6 +123,8 @@ async function checkDismissBoundary(frameHeight, origin) {
       .getBoundingClientRect().height,
   ]);
   assert.equal(actual, frameHeight);
+  await swipe(handle, 0, -36, 40);
+  await interruptDescent(36, 40);
   for (const delta of [24, 79, 80]) {
     await swipe(handle, 0, delta, delta === 24 ? 30 : 360, origin);
     // 等待完整回弹，避免下一次拖拽从切档中间帧开始。
@@ -123,6 +159,9 @@ try {
   await page.events();
   const url = new URL(await page.url());
   url.hash = "mobile";
+  await page.cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  });
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 1280,
     height: 1100,
@@ -206,9 +245,6 @@ try {
     mobile: true,
   });
   await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
-  await page.cdp("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
-  });
   await page.reload();
   await page.waitForSelector(phone);
   assert.equal(await page.evaluate(() => devicePixelRatio), 3);
@@ -318,27 +354,7 @@ try {
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
   await swipe(handle, 0, -165);
-  await heightIs(0.85);
-  await waitForPanelEntry();
-  // 固定在真实 CSS 回落动画的中间帧，再用触摸事件打断，避免依赖机器执行速度。
-  const remaining = await page.evaluate(async () => {
-    const panel = document.querySelector(".mobile-phone [role=dialog]");
-    panel.querySelector("button").click();
-    await new Promise(requestAnimationFrame);
-    const animation = panel
-      .getAnimations()
-      .find((item) => item.transitionProperty === "height");
-    if (!animation) throw Error("未开始切档过渡");
-    animation.pause();
-    animation.currentTime = animation.effect.getTiming().duration * 0.2;
-    return (
-      panel.getBoundingClientRect().height -
-      document.querySelector(".mobile-phone").clientHeight * 0.45
-    );
-  });
-  assert.ok(remaining > 95);
-  await swipe(handle, 0, 95);
-  await heightIs(0.45);
+  await interruptDescent(95, 360);
   await swipe(handle, 0, 115);
   await noPanel();
   await click(".mobile-list button:last-child");

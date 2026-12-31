@@ -168,6 +168,7 @@ export function BottomSheet({
             const delta = event.clientY - current.y;
             if (Math.abs(delta) < 4 && !moved.current) return;
             moved.current = true;
+            const aboveLowest = current.start - points[0] * current.available;
             // 快划优先按起始档位切一档。密集档位下，即使手指已越界也不跨档。
             const vy = current.velocity(event.clientY, event.timeStamp);
             if (
@@ -177,13 +178,14 @@ export function BottomSheet({
               const last = points.length - 1;
               const snapIndex = Math.min(current.snapIndex, last);
               if (vy < 0) setIndex(Math.min(snapIndex + 1, last));
-              else if (snapIndex === 0) change(false);
-              else setIndex(snapIndex - 1);
+              // 回落时目标索引已是 0，只有按下时面板也到达最低档才能快划关闭。
+              else if (snapIndex === 0 && aboveLowest <= gestureTolerance)
+                change(false);
+              else setIndex(Math.max(0, snapIndex - 1));
               return;
             }
             // 最低档的实际布局与百分比计算可能相差亚像素。只消除起点误差，
             // 保留实际拖动距离和切档中断时尚未到达最低档的距离。
-            const aboveLowest = current.start - points[0] * current.available;
             const beyondLowest =
               Math.abs(aboveLowest) < 0.5 ? delta : delta - aboveLowest;
             if (

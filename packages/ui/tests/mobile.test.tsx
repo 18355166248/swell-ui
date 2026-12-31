@@ -156,7 +156,7 @@ it("BottomSheet 从高档回落中再次下拉，按容器高度判断最低档�
   expect(change).not.toHaveBeenCalled();
   expect(panel).toBeInTheDocument();
   expect(panel.style.height).toBe("45%");
-  drag(0, 310);
+  drag(0, 310, false, 800);
   expect(change).toHaveBeenCalledWith(false);
 });
 
@@ -182,6 +182,26 @@ function gestureSheet(reduced = false, snapPoints = [0.25, 0.5, 0.75]) {
   );
   return { panel, handle, drag: pointerTarget(handle) };
 }
+
+it.each([581, 603, 360.1])(
+  "BottomSheet 从 85% 回落至 45% 途中在 %spx 下快划，落稳后再次快划才关闭",
+  (start) => {
+    const { panel, handle, drag } = gestureSheet(false, [0.45, 0.85]);
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    expect(panel.style.height).toBe("85%");
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    expect(panel.style.height).toBe("45%");
+    // 样式已切到目标值，按下时读到的实际高度仍在过渡中。
+    vi.mocked(panel.getBoundingClientRect)
+      .mockReturnValueOnce(new DOMRect(0, 0, 375, start))
+      .mockReturnValueOnce(new DOMRect(0, 0, 375, 360.01));
+    drag(0, 36, false, 40);
+    expect(panel).toBeInTheDocument();
+    expect(panel.style.height).toBe("45%");
+    drag(0, 36, false, 40);
+    expect(panel).not.toBeInTheDocument();
+  },
+);
 
 it("BottomSheet 轻划只切相邻档，最低档快划关闭，严格区分 24px 和 450px/s", () => {
   const { panel, drag, handle } = gestureSheet();

@@ -60,3 +60,7 @@ export * from "./components/admin/Pagination.js";
 export * from "./components/admin/Sidebar.js";
 export * from "./components/admin/Skeleton.js";
 export * from "./components/admin/Tabs.js";
+export * from "./components/desktop/Command.js";
+export * from "./components/desktop/Resizable.js";
+export * from "./components/desktop/Toolbar.js";
+export * from "./components/desktop/Tree.js";

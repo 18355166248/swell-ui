@@ -1,4 +1,4 @@
-# swell-ui
+# swell-ui 0.4.0
 
 面向 React 19 应用的组件库。Web、Tauri、Electron、Capacitor 和 Chrome 扩展的 React 渲染层可共用同一套组件和 CSS。
 
@@ -13,7 +13,7 @@ pnpm dev
 
 打开终端打印的地址，默认是 http://localhost:5173/ 。首页的波形使用模拟采样。向下滚动可操作笔记工作台与项目看板、展开组件展台并复制当前材质的 JSX 片段，最后可查看跨端复用示意图。
 
-顶部导航和底部 Dock 均可进入组合预览、组件库（`/#gallery`）、按钮材质（`/#button-materials`）、移动端（`/#mobile`）与动效实验室（`/#lab`）。Dock 的图层按钮依次切换四种材质。选择在当前标签页内同步，独立的玻璃对照示例保留自己的开关。动效实验室可调节刚度、阻尼和质量，点击「播放」对比当前弹簧与默认预设。
+顶部导航和底部 Dock 均可进入组合预览、组件库（`/#gallery`）、按钮材质（`/#button-materials`）、移动端（`/#mobile`）、后台（`/#admin`）、桌面（`/#desktop`）与动效实验室（`/#lab`）。Dock 的图层按钮依次切换四种材质。选择在当前标签页内同步，独立的玻璃对照示例保留自己的开关。动效实验室可调节刚度、阻尼和质量，点击「播放」对比当前弹簧与默认预设。
 
 ## 接入
 
@@ -43,7 +43,64 @@ export function App() {
 
 ## 分端入口与触控
 
-根入口继续提供原有组件。桌面菜单、浮层和 Dock 可从 `@swell/ui/desktop` 导入，表单、卡片、计数器与通知可从 `@swell/ui/admin` 导入。各入口共用 `@swell/ui/styles.css`，宿主只需加载一次。
+根入口 `@swell/ui` 保留原有组件，并导出下列桌面工作台原语。各入口共用 `@swell/ui/styles.css`，宿主只需加载一次。
+
+- `@swell/ui/desktop` 提供命令面板、分栏、目录树、工具栏、滚动区，以及已有的菜单、浮层和 Dock。
+- `@swell/ui/admin` 提供表单、组合框、表格、分页、侧栏、标签页与通知。
+- `@swell/ui/mobile` 提供底部面板、操作面板、移动导航与通知。
+
+### 桌面工作台
+
+在 `#desktop` 中拖动分割线、切换源码文件，或按 ⌘K / Ctrl+K 搜索文件和命令。窄屏改为上下分栏。磨砂、玻璃和默认材质与全站同步，真实折射用于按钮，浮层和工具栏沿用玻璃。
+
+```tsx
+import {
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandItem,
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  ScrollArea,
+  Tree,
+} from "@swell/ui/desktop";
+
+<CommandDialog surface="glass">
+  <CommandInput />
+  <CommandList>
+    <CommandEmpty>没有结果</CommandEmpty>
+    <CommandItem value="open" keywords={["文件"]} onSelect={openFile}>
+      打开
+    </CommandItem>
+  </CommandList>
+</CommandDialog>;
+
+<ResizablePanelGroup direction="horizontal" style={{ height: 400 }}>
+  <ResizablePanel defaultSize={30} minSize={15} maxSize={50}>
+    <Tree
+      aria-label="目录"
+      items={files}
+      defaultExpanded={["src"]}
+      onValueChange={openFile}
+    />
+  </ResizablePanel>
+  <ResizableHandle aria-label="目录宽度" />
+  <ResizablePanel>
+    <ScrollArea orientation="both" style={{ height: "100%" }}>
+      {content}
+    </ScrollArea>
+  </ResizablePanel>
+</ResizablePanelGroup>;
+```
+
+- 内嵌面板用 `Command` 包裹输入框和列表。搜索匹配文本、`value` 及 `keywords`，上下键切换，Enter 执行。弹窗内执行后自动关闭。可通过 `open` / `onOpenChange` 控制弹窗，`shortcut={false}` 关闭全局快捷键。
+- 面板和分割线交替作为组的直接子元素。尺寸按百分比计算，各栏约束须允许合计 100%。方向键每次调节 1 个百分点。
+- `TreeItem` 是数据类型，包含唯一的 `id`、`label` 及可选的 `icon`、`children`。通过 `expanded` / `onExpandedChange` 和 `value` / `onValueChange` 分别控制展开和单选。左右键展开、进入或返回，上下键移动，Enter 或空格选中。
+- `Toolbar` 内可用 `ToolbarGroup` 和 `ToolbarSeparator` 分组。左右键跳过禁用按钮，`ToolbarButton active` 标记激活态。滚动区默认纵向，可指定 `horizontal` 或 `both`，`viewportRef` 仍指向实际视口。
+
+### 移动端
 
 ```tsx
 import { ActionSheet, BottomSheet, MobileTabBar } from "@swell/ui/mobile";

@@ -22,3 +22,7 @@ export {
 } from "./components/Button.js";
 export type { Surface } from "./components/Layer.js";
 export * from "./motion/SwellMotionProvider.js";
+export * from "./components/desktop/Command.js";
+export * from "./components/desktop/Resizable.js";
+export * from "./components/desktop/Toolbar.js";
+export * from "./components/desktop/Tree.js";

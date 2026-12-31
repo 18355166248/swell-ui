@@ -146,7 +146,7 @@ export function Showcase({ paused }: { paused: boolean }) {
       {!paused && <BackgroundBeams className="site-rays" count={10} />}
       <div className="site-intro">
         <div className="site-kicker">
-          <i /> React 19 &nbsp; / &nbsp; v0.3.0
+          <i /> React 19 &nbsp; / &nbsp; v0.4.0
         </div>
         <h1>
           <BlurText>Swell UI</BlurText>

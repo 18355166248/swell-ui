@@ -155,7 +155,9 @@ export function useNavigation() {
               ? "触控预览"
               : page.id === "admin"
                 ? "节目管理"
-                : "弹簧调试";
+                : page.id === "desktop"
+                  ? "代码工作台"
+                  : "弹簧调试";
     if (!note) document.title = sub + " · " + page.label + " · Swell UI";
     setLast((saved) => ({
       ...saved,

@@ -31,6 +31,7 @@ import { useNavigation, useSession } from "./site/navigation.js";
 import "./site/site.css";
 import "./site/showcase.css";
 
+const DesktopPreview = lazy(() => import("./DesktopPreview.js"));
 const AdminPreview = lazy(() => import("./AdminPreview.js"));
 
 function App() {
@@ -205,6 +206,11 @@ function App() {
                   material={active}
                   onMaterial={changeMaterial}
                 />
+              )}
+              {page.id === "desktop" && (
+                <Suspense fallback={null}>
+                  <DesktopPreview toggleTheme={toggleTheme} />
+                </Suspense>
               )}
               {page.id === "admin" && (
                 <Suspense fallback={null}>

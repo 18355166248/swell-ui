@@ -47,6 +47,7 @@ try {
     JSON.stringify({ private: true, type: "module" }),
   );
   const imports = `import {
+    Tree as RootTree, Command as RootCommand, Toolbar as RootToolbar, ResizablePanelGroup as RootPanelGroup,
     DataTable as RootTable, Tabs as RootTabs, Sidebar as RootSidebar,
     AlertDialog, AlertDialogTrigger, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent,
     AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
@@ -67,7 +68,10 @@ try {
     NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
   } from "@swell/ui";
   import { BottomSheet, ActionSheet, MobileTabBar, useToast as mobileToast } from "@swell/ui/mobile";
-  import { Menu, ContextMenu as DesktopMenu, FloatingDock as DesktopDock, ButtonGroup as DesktopGroup } from "@swell/ui/desktop";
+  import {
+    Command, CommandDialog, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty, CommandSeparator, CommandShortcut,
+    ResizablePanelGroup, ResizablePanel, ResizableHandle, Tree, Toolbar, ToolbarGroup, ToolbarButton, ToolbarSeparator,
+    ScrollArea as DesktopScrollArea, Menu, ContextMenu as DesktopMenu, FloatingDock as DesktopDock, ButtonGroup as DesktopGroup } from "@swell/ui/desktop";
   import {
     Alert, AlertDescription, AlertTitle, Breadcrumb, BreadcrumbList, BreadcrumbLink, BreadcrumbPage, BreadcrumbItem, BreadcrumbSeparator,
     Form, Field, FieldLabel, FieldDescription, FieldError, Combobox, DataTable, Pagination, Skeleton,
@@ -90,6 +94,10 @@ try {
       MorphingDialogTitleProps, MorphingDialogDescriptionProps, MorphingDialogCloseProps, TiltCard3DProps,
       TiltCard3DItemProps, AnimatedBeamProps, TracingBeamProps, BackgroundBeamsProps, TextScrambleProps, LayoutTextFlipProps
     } from "@swell/ui";
+    import type { TreeItem, CommandItemProps, ResizablePanelProps, ToolbarButtonProps, ScrollAreaProps } from "@swell/ui/desktop";
+    const files: TreeItem[] = [{id:"src",label:"源码",icon:<svg/>,children:[{id:"app",label:"应用"}]}];
+    // @ts-expect-error 不支持其他滚动方向
+    const badScroll: ScrollAreaProps = {orientation:"diagonal"};
     import type { BottomSheetProps, ActionSheetGroup, MobileTabBarItem } from "@swell/ui/mobile";
     import type { ComboboxProps, DataTableColumn, DataTableSort } from "@swell/ui/admin";
     const columns: DataTableColumn<{id: number; title: string}>[] = [{key:"title",title:"标题",cell: row=>row.title, sortable:true}];
@@ -145,6 +153,17 @@ try {
         <BottomSheet {...sheet} surface="glass">内容</BottomSheet>
         <ActionSheet title="操作" groups={groups} />
         <MobileTabBar items={tabs} value="notes" onValueChange={value=>value.toUpperCase()} />
+        <Command surface="glass"><CommandInput onValueChange={value=>value.trim()}/><CommandList>
+          <CommandGroup heading="文件"><CommandItem value="new" keywords={["add"]} onSelect={id=>id.toUpperCase()}>新建<CommandShortcut>⌘N</CommandShortcut></CommandItem></CommandGroup>
+          <CommandSeparator/><CommandEmpty>没有结果</CommandEmpty></CommandList></Command>
+        <CommandDialog surface="frosted" shortcut={false} onOpenChange={open=>!open}><CommandInput/></CommandDialog>
+        <ResizablePanelGroup direction="horizontal">
+          <ResizablePanel defaultSize={30} minSize={20} maxSize={45}><Tree items={files} onValueChange={id=>id.trim()} onExpandedChange={ids=>ids.map(String)}/></ResizablePanel>
+          <ResizableHandle aria-label="调节宽度"/><ResizablePanel>
+            <Toolbar surface="glass"><ToolbarGroup><ToolbarButton active>编辑</ToolbarButton></ToolbarGroup><ToolbarSeparator/><ToolbarButton disabled>保存</ToolbarButton></Toolbar>
+            <DesktopScrollArea orientation="both" viewportRef={createRef<HTMLDivElement>()}/>
+          </ResizablePanel>
+        </ResizablePanelGroup>
         <DesktopGroup aria-label="桌面操作"><Menu/><DesktopMenu/><DesktopDock items={items}/></DesktopGroup>
         <SidebarProvider>
           <Sidebar><SidebarHeader>管理</SidebarHeader><SidebarContent><SidebarGroup>

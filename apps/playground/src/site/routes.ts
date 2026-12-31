@@ -4,6 +4,7 @@ export const pages = [
   { id: "button-materials", label: "按钮材质", short: "材质" },
   { id: "mobile", label: "移动端", short: "移动" },
   { id: "admin", label: "后台", short: "后台" },
+  { id: "desktop", label: "桌面", short: "桌面" },
   { id: "lab", label: "动效实验室", short: "动效" },
 ] as const;
 export const categories = [

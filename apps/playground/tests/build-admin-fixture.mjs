@@ -25,7 +25,7 @@ await writeFile(
   outDir + "/index.html",
   `<!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><title>后台组件回归</title><link rel="stylesheet" href="./styles.css"></head>
+<head><meta charset="utf-8"><title>后台组件回归</title><link rel="icon" href="../../swell.svg"><link rel="stylesheet" href="./styles.css"></head>
 <body><button id="hydrate">水合</button><div id="root">${renderToString(fixture)}</div>
 <script type="module" src="./fixture.js"></script></body></html>`,
 );

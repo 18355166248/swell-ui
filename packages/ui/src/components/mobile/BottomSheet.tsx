@@ -1,3 +1,4 @@
+import { spring } from "motion";
 import {
   useLayoutEffect,
   useRef,
@@ -5,6 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { rubberBand, trackVelocity } from "../../motion/gesture.js";
 import { useMotionPreference } from "../../motion/useMotionPreference.js";
 import { cn } from "../../utils/cn.js";
 import { DialogPanel } from "../DialogPanel.js";
@@ -33,11 +35,14 @@ export type BottomSheetProps = Pick<
     children?: ReactNode;
     /** 相对可用高度的比例，取值 (0, 1]，首次打开停在最低档。 */
     snapPoints?: readonly number[];
-    /** 拖至最低档以下多少像素后松手关闭。 */
+    /** 慢拖至最低档以下多少像素后松手关闭。 */
     dismissThreshold?: number;
   };
 
 const defaults = [0.45, 0.85];
+// 生成 CSS 弹簧曲线，仍可在过渡中读取实时高度、重新接管拖动。
+const rebound =
+  "height " + spring({ keyframes: [0, 1], duration: 320, bounce: 0.3 });
 
 export function BottomSheet({
   open,
@@ -68,6 +73,7 @@ export function BottomSheet({
     y: number;
     start: number;
     available: number;
+    velocity: ReturnType<typeof trackVelocity>;
   } | null>(null);
   const moved = useRef(false);
   function change(next: boolean) {
@@ -101,7 +107,11 @@ export function BottomSheet({
         style={{
           height: height === undefined ? point * 100 + "%" : height,
           transition:
-            reduced || height !== undefined ? "none" : "height 220ms ease-out",
+            reduced || height !== undefined
+              ? "none"
+              : point === points[points.length - 1]
+                ? rebound
+                : "height 220ms ease-out",
         }}
       >
         <button
@@ -126,6 +136,7 @@ export function BottomSheet({
               y: event.clientY,
               start,
               available,
+              velocity: trackVelocity(event.clientY, event.timeStamp),
             };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
@@ -133,16 +144,15 @@ export function BottomSheet({
             const current = drag.current;
             if (!current || current.id !== event.pointerId) return;
             const delta = event.clientY - current.y;
+            current.velocity(event.clientY, event.timeStamp);
             if (!moved.current && Math.abs(delta) < 4) return;
             moved.current = true;
+            const next = current.start - delta;
+            const highest = current.available * points[points.length - 1];
             setHeight(
-              Math.max(
-                0,
-                Math.min(
-                  current.start - delta,
-                  current.available * points[points.length - 1],
-                ),
-              ),
+              next > highest
+                ? highest + (reduced ? 0 : rubberBand(next - highest))
+                : Math.max(0, next),
             );
           }}
           onPointerUp={(event) => {
@@ -160,6 +170,31 @@ export function BottomSheet({
               Math.abs(aboveLowest) < 0.5 ? delta : delta - aboveLowest;
             if (beyondLowest > Math.max(0, dismissThreshold)) {
               change(false);
+              return;
+            }
+            const vy = current.velocity(event.clientY, event.timeStamp);
+            // 从手指按下时的实际高度找相邻档位，切档尚未结束时不能用目标 index。
+            if (delta > 24 && vy > 450) {
+              let lower = points.length - 1;
+              while (
+                lower >= 0 &&
+                points[lower] * current.available >= current.start - 0.5
+              )
+                lower--;
+              if (lower < 0) change(false);
+              else setIndex(lower);
+              return;
+            }
+            if (delta < -24 && vy < -450) {
+              const higher = points.findIndex(
+                (n) => n * current.available > current.start + 0.5,
+              );
+              const last = points.length - 1;
+              setIndex(
+                higher < 0 || next >= points[last] * current.available
+                  ? last
+                  : higher,
+              );
               return;
             }
             const distance = (n: number) =>

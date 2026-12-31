@@ -5,6 +5,8 @@ import {
   type ReactElement,
   type RefObject,
 } from "react";
+import { easeOut, spring } from "../motion/presets.js";
+import { useMotionPreference } from "../motion/useMotionPreference.js";
 
 export type Surface = "default" | "frosted" | "glass";
 export type LayerProps = {
@@ -18,6 +20,21 @@ export function surfaceClass(surface: Surface) {
     surface !== "default" &&
     "sw-layer swell:backdrop-blur-xl swell:backdrop-saturate-180"
   );
+}
+
+// Radix 碰撞翻转后 data-side 可能与请求的 side 不同，方向交给 CSS 实时解析。
+export function useLayerMotion(disableExitAnimation?: boolean) {
+  const reduced = useMotionPreference();
+  const quiet = reduced || disableExitAnimation;
+  const hidden = { opacity: 0, scale: 0.96, "--sw-layer-offset": "4px" };
+  return {
+    initial: quiet ? (false as const) : hidden,
+    animate: { opacity: 1, scale: 1, "--sw-layer-offset": "0px" },
+    exit: quiet ? { opacity: 0 } : hidden,
+    transition: quiet
+      ? { duration: 0 }
+      : { ...spring, opacity: easeOut, reduceMotion: false },
+  };
 }
 
 export function LayerPresence({

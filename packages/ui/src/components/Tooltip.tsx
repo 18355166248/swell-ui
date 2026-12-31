@@ -6,11 +6,14 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { spring, easeOut } from "../motion/presets.js";
-import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
 import { cn } from "../utils/cn.js";
-import { LayerPresence, surfaceClass, type LayerProps } from "./Layer.js";
+import {
+  LayerPresence,
+  useLayerMotion,
+  surfaceClass,
+  type LayerProps,
+} from "./Layer.js";
 
 export const TooltipProvider = RadixTooltip.Provider;
 export const TooltipTrigger = RadixTooltip.Trigger;
@@ -57,12 +60,13 @@ export function TooltipContent({
   const open = useContext(OpenContext);
   return (
     <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-      <TooltipPanel {...props} />
+      <TooltipPanel disableExitAnimation={disableExitAnimation} {...props} />
     </LayerPresence>
   );
 }
 
 function TooltipPanel({
+  disableExitAnimation,
   showArrow = false,
   surface = "default",
   children,
@@ -73,19 +77,7 @@ function TooltipPanel({
   ...props
 }: TooltipContentProps) {
   const present = useIsPresent();
-  const reduced = useMotionPreference();
-  const transition = reduced
-    ? { duration: 0 }
-    : { ...spring, opacity: easeOut, reduceMotion: false };
-  const offset = {
-    top: { y: 4 },
-    bottom: { y: -4 },
-    left: { x: 4 },
-    right: { x: -4 },
-  };
-  const hidden = reduced
-    ? { opacity: 0 }
-    : { opacity: 0, scale: 0.95, ...offset[side] };
+  const layerMotion = useLayerMotion(disableExitAnimation);
   return (
     <RadixTooltip.Portal container={container} forceMount>
       <RadixTooltip.Content
@@ -99,19 +91,14 @@ function TooltipPanel({
           present ? props.style : { ...props.style, pointerEvents: "none" }
         }
         className={cn(
-          "sw-box swell:z-50 swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
+          "sw-box sw-floating swell:z-50 swell:max-w-[min(20rem,var(--radix-tooltip-content-available-width))] swell:origin-[var(--radix-tooltip-content-transform-origin)] swell:rounded-lg swell:bg-sw-primary swell:px-3 swell:py-2 swell:text-xs swell:text-sw-inverse swell:shadow-sw-raised",
           surfaceClass(surface),
           surface !== "default" &&
             "swell:border swell:bg-sw-surface swell:text-sw-ink",
           className,
         )}
       >
-        <motion.div
-          initial={hidden}
-          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-          exit={hidden}
-          transition={transition}
-        >
+        <motion.div {...layerMotion}>
           {children}
           {showArrow && (
             <RadixTooltip.Arrow

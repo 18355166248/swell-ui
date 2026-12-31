@@ -8,12 +8,11 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { easeOut, spring } from "../motion/presets.js";
-import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
 import { exitInteraction } from "../utils/exitInteraction.js";
 import {
   LayerPresence,
+  useLayerMotion,
   surfaceClass,
   useLayerCloseAutoFocus,
   useReopenFocus,
@@ -68,7 +67,11 @@ export function PopoverContent({
   );
   return (
     <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-      <Panel {...props} onCloseAutoFocus={closeAutoFocus} />
+      <Panel
+        disableExitAnimation={disableExitAnimation}
+        {...props}
+        onCloseAutoFocus={closeAutoFocus}
+      />
     </LayerPresence>
   );
 }
@@ -80,6 +83,7 @@ function firstFocusable(node: HTMLDivElement) {
 }
 
 function Panel({
+  disableExitAnimation,
   ref,
   container,
   surface = "default",
@@ -92,11 +96,7 @@ function Panel({
   const panel = useRef<HTMLDivElement>(null);
   const panelRef = useComposedRefs(ref, panel);
   useReopenFocus(present, panel, firstFocusable);
-  const reduced = useMotionPreference();
-  const transition = reduced
-    ? { duration: 0 }
-    : { ...spring, opacity: easeOut, reduceMotion: false };
-  const hidden = { opacity: 0, scale: reduced ? 1 : 0.95 };
+  const layerMotion = useLayerMotion(disableExitAnimation);
   return (
     <Primitive.Portal forceMount container={container}>
       <Primitive.Content
@@ -110,19 +110,12 @@ function Panel({
         style={present ? style : { ...style, pointerEvents: "none" }}
         data-surface={surface}
         className={cn(
-          "sw-box swell:z-50 swell:w-72 swell:max-w-[var(--radix-popover-content-available-width)] swell:max-h-[var(--radix-popover-content-available-height)] swell:origin-[var(--radix-popover-content-transform-origin)] swell:overflow-auto swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+          "sw-box sw-floating swell:z-50 swell:w-72 swell:max-w-[var(--radix-popover-content-available-width)] swell:max-h-[var(--radix-popover-content-available-height)] swell:origin-[var(--radix-popover-content-transform-origin)] swell:overflow-auto swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
           surfaceClass(surface),
           className,
         )}
       >
-        <motion.div
-          initial={reduced ? false : hidden}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={hidden}
-          transition={transition}
-        >
-          {children}
-        </motion.div>
+        <motion.div {...layerMotion}>{children}</motion.div>
       </Primitive.Content>
     </Primitive.Portal>
   );

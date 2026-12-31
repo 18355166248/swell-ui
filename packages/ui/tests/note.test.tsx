@@ -186,6 +186,41 @@ const layers = {
     </TooltipProvider>
   ),
 };
+it.each([
+  ["Popover", "popover", "bottom"],
+  ["DropdownMenu", "dropdown-menu", "bottom"],
+  ["ContextMenu", "context-menu", "right"],
+  ["Tooltip", "tooltip", "top"],
+] as const)(
+  "%s 采用 Radix 的定位原点，减弱动效和禁用退场时直接落位",
+  (name, prefix, side) => {
+    const view = layers[name];
+    const renderPanel = (reduced: boolean, skip: boolean) => (
+      <SwellMotionProvider reducedMotion={reduced ? "always" : "never"}>
+        {view(true, skip)}
+      </SwellMotionProvider>
+    );
+    const { unmount } = render(renderPanel(false, false));
+    const panel = document.querySelector<HTMLElement>(".sw-floating")!;
+    expect(panel).toHaveAttribute("data-side", side);
+    const origin = "--radix-" + prefix + "-content-transform-origin";
+    expect(panel).toHaveClass("swell:origin-[var(" + origin + ")]");
+    expect(panel.style.getPropertyValue(origin)).toBe(
+      "var(--radix-popper-transform-origin)",
+    );
+    expect(panel.style.getPropertyValue("--sw-layer-offset")).toBe("4px");
+    expect(panel.style.transform).toContain("scale(0.96)");
+    unmount();
+    for (const skip of [false, true]) {
+      const result = render(renderPanel(!skip, skip));
+      const quiet = document.querySelector<HTMLElement>(".sw-floating")!;
+      expect(quiet.style.getPropertyValue("--sw-layer-offset")).toBe("0px");
+      expect(quiet.style.transform).toBe("none");
+      result.unmount();
+    }
+  },
+);
+
 it.each(Object.entries(layers))(
   "%s 失活当帧卸载浮层，清理遮罩及指针锁，复用路由可再次打开",
   async (_, view) => {

@@ -54,4 +54,7 @@ export const {
   Sub: DropdownMenuSub,
   SubTrigger: DropdownMenuSubTrigger,
   SubContent: DropdownMenuSubContent,
-} = createMenuParts(Primitive);
+} = createMenuParts(
+  Primitive,
+  "swell:origin-[var(--radix-dropdown-menu-content-transform-origin)]",
+);

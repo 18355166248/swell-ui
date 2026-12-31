@@ -8,10 +8,9 @@ import {
   type ComponentProps,
   type SyntheticEvent,
 } from "react";
-import { easeOut, spring } from "../motion/presets.js";
-import { useMotionPreference } from "../motion/useMotionPreference.js";
 import {
   LayerPresence,
+  useLayerMotion,
   useLayerCloseAutoFocus,
   surfaceClass,
   type LayerProps,
@@ -63,7 +62,10 @@ const itemClass =
   "swell:flex swell:cursor-default swell:items-center swell:gap-2 swell:rounded-md swell:px-2.5 swell:py-2 swell:text-sm swell:select-none swell:outline-none swell:data-highlighted:bg-sw-soft swell:data-disabled:pointer-events-none swell:data-disabled:opacity-45 swell:[&_svg]:size-4 swell:[&_svg]:shrink-0";
 
 // 两种菜单共用 Radix Menu 的交互协议，各自保留独立的开关和 Portal 上下文。
-export function createMenuParts(Primitive: MenuPrimitives) {
+export function createMenuParts(
+  Primitive: MenuPrimitives,
+  originClass: string,
+) {
   const Open = createContext(false);
   const InPortal = createContext(false);
 
@@ -127,7 +129,7 @@ export function createMenuParts(Primitive: MenuPrimitives) {
   }
 
   function Panel(
-    panelProps: { surface: Surface } & (
+    panelProps: { surface: Surface; disableExitAnimation?: boolean } & (
       | { sub?: false; content: ContentProps }
       | { sub: true; content: SubContentProps }
     ),
@@ -137,12 +139,8 @@ export function createMenuParts(Primitive: MenuPrimitives) {
       content: { children, className, style },
     } = panelProps;
     const present = useIsPresent();
-    const reduced = useMotionPreference();
+    const layerMotion = useLayerMotion(panelProps.disableExitAnimation);
     const portaled = useContext(InPortal);
-    const transition = reduced
-      ? { duration: 0 }
-      : { ...spring, opacity: easeOut, reduceMotion: false };
-    const hidden = { opacity: 0, scale: reduced ? 1 : 0.95 };
     const shared = {
       "data-surface": surface,
       forceMount: true as const,
@@ -150,21 +148,13 @@ export function createMenuParts(Primitive: MenuPrimitives) {
       ...(!present && exitInteraction),
       style: present ? style : { ...style, pointerEvents: "none" as const },
       className: cn(
-        "sw-box swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-40 swell:origin-[var(--radix-popper-transform-origin)] swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        "sw-box sw-floating swell:z-50 swell:max-h-[var(--radix-popper-available-height)] swell:min-w-40 swell:overflow-y-auto swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:p-1 swell:text-sw-ink swell:shadow-sw-raised swell:outline-none",
+        originClass,
         surfaceClass(surface),
         className,
         !present && "swell:pointer-events-none",
       ),
-      children: (
-        <motion.div
-          initial={reduced ? false : hidden}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={hidden}
-          transition={transition}
-        >
-          {children}
-        </motion.div>
-      ),
+      children: <motion.div {...layerMotion}>{children}</motion.div>,
     };
     const panel = panelProps.sub ? (
       <Primitive.SubContent
@@ -199,6 +189,7 @@ export function createMenuParts(Primitive: MenuPrimitives) {
     return (
       <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
         <Panel
+          disableExitAnimation={disableExitAnimation}
           surface={surface}
           content={{ ...props, onCloseAutoFocus: closeAutoFocus }}
         />
@@ -214,7 +205,12 @@ export function createMenuParts(Primitive: MenuPrimitives) {
     const open = useContext(Open);
     return (
       <LayerPresence open={open} disableExitAnimation={disableExitAnimation}>
-        <Panel surface={surface} content={props} sub />
+        <Panel
+          disableExitAnimation={disableExitAnimation}
+          surface={surface}
+          content={props}
+          sub
+        />
       </LayerPresence>
     );
   }

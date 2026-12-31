@@ -717,6 +717,18 @@
 }
 
 @layer components {
+  .sw-floating[data-side="top"] {
+    translate: 0 var(--sw-layer-offset, 0px);
+  }
+  .sw-floating[data-side="bottom"] {
+    translate: 0 calc(-1 * var(--sw-layer-offset, 0px));
+  }
+  .sw-floating[data-side="left"] {
+    translate: var(--sw-layer-offset, 0px) 0;
+  }
+  .sw-floating[data-side="right"] {
+    translate: calc(-1 * var(--sw-layer-offset, 0px)) 0;
+  }
   /* 先给不支持背景滤镜的 WebView 提供实色底，再按主题叠加透光和边缘反射。 */
   .sw-layer[data-surface] {
     --sw-layer-tint: var(--sw-glass-tint);

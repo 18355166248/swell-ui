@@ -32,4 +32,7 @@ export const {
   Sub: ContextMenuSub,
   SubTrigger: ContextMenuSubTrigger,
   SubContent: ContextMenuSubContent,
-} = createMenuParts(Primitive);
+} = createMenuParts(
+  Primitive,
+  "swell:origin-[var(--radix-context-menu-content-transform-origin)]",
+);

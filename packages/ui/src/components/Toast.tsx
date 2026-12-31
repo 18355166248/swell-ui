@@ -11,6 +11,7 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from "react";
+import { rubberBand, trackVelocity } from "../motion/gesture.js";
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
@@ -83,7 +84,14 @@ function Toast({ id, message, variant, duration }: ToastItem) {
   const reduced = useMotionPreference();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipe = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    direction: number;
+    velocity: ReturnType<typeof trackVelocity>;
+  } | null>(null);
+  const exitX = useRef(36);
   const [offset, setOffset] = useState<number>();
   function resetSwipe() {
     swipe.current = null;
@@ -112,7 +120,11 @@ function Toast({ id, message, variant, duration }: ToastItem) {
       layout={reduced ? false : "position"}
       initial={hidden}
       animate={{ opacity: 1, x: 0 }}
-      exit={hidden}
+      variants={{
+        dismiss: () =>
+          reduced ? { opacity: 0 } : { opacity: 0, x: exitX.current },
+      }}
+      exit="dismiss"
       transition={reduced ? { duration: 0 } : { ...spring, opacity: easeOut }}
       style={{
         translate: reduced ? undefined : (offset ?? 0) + "px",
@@ -133,6 +145,8 @@ function Toast({ id, message, variant, duration }: ToastItem) {
           id: event.pointerId,
           x: event.clientX,
           y: event.clientY,
+          direction: 0,
+          velocity: trackVelocity(event.clientX, event.timeStamp),
         };
         setOffset(0);
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -141,19 +155,32 @@ function Toast({ id, message, variant, duration }: ToastItem) {
         const start = swipe.current;
         if (!start || start.id !== event.pointerId) return;
         const dx = event.clientX - start.x;
-        if (Math.abs(dx) > Math.abs(event.clientY - start.y)) setOffset(dx);
+        start.velocity(event.clientX, event.timeStamp);
+        if (Math.abs(dx) <= Math.abs(event.clientY - start.y)) return;
+        // 越过起点反向拖动时只压缩视觉位移，关闭判定始终用原始距离。
+        if (!start.direction && Math.abs(dx) >= 4)
+          start.direction = Math.sign(dx);
+        setOffset(dx * start.direction < 0 ? rubberBand(dx) : dx);
       }}
       onPointerUp={(event) => {
         const start = swipe.current;
         if (!start || start.id !== event.pointerId) return;
         const dx = event.clientX - start.x;
+        const vx = start.velocity(event.clientX, event.timeStamp);
+        const flick = Math.abs(dx) > 20 && Math.abs(vx) > 500;
         if (
-          Math.abs(dx) >= 60 &&
+          (Math.abs(dx) >= 60 || flick) &&
           Math.abs(dx) > Math.abs(event.clientY - start.y)
         ) {
           swipe.current = null;
-          if (!reduced)
-            setOffset(Math.sign(dx) * event.currentTarget.offsetWidth);
+          // 快划跟随释放方向。AnimatePresence 保留最后的拖动偏移，退场只补足剩余距离。
+          const direction = Math.sign(flick ? vx : dx);
+          exitX.current =
+            direction *
+            Math.max(
+              0,
+              event.currentTarget.offsetWidth - direction * (offset ?? 0),
+            );
           dismiss(id);
         } else resetSwipe();
       }}

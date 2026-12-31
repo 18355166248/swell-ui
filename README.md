@@ -126,15 +126,15 @@ import { ActionSheet, BottomSheet, MobileTabBar } from "@swell/ui/mobile";
 />;
 ```
 
-两个面板都支持 `open`、`defaultOpen`、`onOpenChange`、`disableExitAnimation` 和 `container`。BottomSheet 从最低档打开，拖至最低档下方超过 `dismissThreshold`（默认 80 px）时关闭。面板与导航支持 `surface`，导航的位置由宿主布局决定。需要主动减弱动效时使用 `<SwellMotionProvider reducedMotion="always">`，默认跟随系统。
+两个面板都支持 `open`、`defaultOpen`、`onOpenChange`、`disableExitAnimation` 和 `container`。BottomSheet 从最低档打开。慢拖至最低档下方超过 `dismissThreshold`（默认 80 px）时关闭。快划超过 24 px 且松手速度超过 450 px/s 时，向上或向下切一档，在最低档向下快划则关闭。上拉越过最高档时会有阻尼，松手后回弹。面板与导航支持 `surface`，导航的位置由宿主布局决定。需要主动减弱动效时使用 `<SwellMotionProvider reducedMotion="always">`，默认跟随系统。
 
-粗指针设备默认使用 44 px 触控热区。全屏 WebView 请在 viewport 中配置 `viewport-fit=cover`，并按需覆盖 `--swell-safe-top`、`--swell-safe-right`、`--swell-safe-bottom`、`--swell-safe-left`。通知支持横向滑动关闭。
+粗指针设备默认使用 44 px 触控热区。全屏 WebView 请在 viewport 中配置 `viewport-fit=cover`，并按需覆盖 `--swell-safe-top`、`--swell-safe-right`、`--swell-safe-bottom`、`--swell-safe-left`。通知横滑达到 60 px 即关闭，快划超过 20 px 且松手速度超过 500 px/s 也可关闭。
 
 ## 笔记界面与保活路由
 
 `DialogContent`、`DrawerContent`、`SelectContent`、`DropdownMenuContent`、`ContextMenuContent`、`PopoverContent`、`AlertDialogContent` 和 `TooltipContent` 支持 `surface="default" | "frosted" | "glass"`。默认沿用实色，磨砂底色更厚，玻璃保留更多背景色。菜单的子菜单可单独指定材质。系统要求降低透明度时使用实色底。
 
-路由保活时，用同一次渲染关闭浮层并设置 `disableExitAnimation`。正常关闭保留动效，路由失活会立即卸载浮层和遮罩，也能打断已经开始的退场。上述八种浮层都支持此选项。失活时默认阻止旧浮层延迟恢复焦点。若显式提供 `onCloseAutoFocus`，由宿主调用 `event.preventDefault()` 阻止自动恢复。该选项仅控制退场，宿主仍负责更新 `open`。
+路由保活时，用同一次渲染关闭浮层并设置 `disableExitAnimation`。正常关闭保留动效，路由失活会立即卸载浮层和遮罩，也能打断已经开始的退场。上述八种浮层都支持此选项。失活时默认阻止旧浮层延迟恢复焦点。若显式提供 `onCloseAutoFocus`，由宿主调用 `event.preventDefault()` 阻止自动恢复。宿主仍负责更新 `open`。Popover、DropdownMenu、ContextMenu 和 Tooltip 根据实际弹出方向展开。在减弱动效或设置 `disableExitAnimation` 时，这四种浮层也会跳过入场位移和缩放。
 
 ```tsx
 <Popover open={active && open} onOpenChange={setOpen}>

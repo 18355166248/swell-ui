@@ -20,15 +20,26 @@ function pointerTarget(element: HTMLElement) {
   vi.stubGlobal(
     "PointerEvent",
     class extends MouseEvent {
-      pointerId = 1;
+      pointerId: number;
+      constructor(
+        type: string,
+        init: PointerEventInit & { timeStamp?: number },
+      ) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 1;
+        Object.defineProperty(this, "timeStamp", {
+          value: init.timeStamp ?? 1000,
+        });
+      }
     },
   );
   element.setPointerCapture = vi.fn();
-  return (x: number, y: number, cancel = false) => {
+  return (x: number, y: number, cancel = false, duration = 300) => {
     fireEvent.pointerDown(element, { clientX: 0, clientY: 0 });
-    fireEvent.pointerMove(element, { clientX: x, clientY: y });
+    const end = { clientX: x, clientY: y, timeStamp: 1000 + duration };
+    fireEvent.pointerMove(element, end);
     if (cancel) fireEvent.pointerCancel(element);
-    else fireEvent.pointerUp(element, { clientX: x, clientY: y });
+    else fireEvent.pointerUp(element, end);
   };
 }
 
@@ -136,6 +147,75 @@ it("BottomSheet 从高档回落中再次下拉，按容器高度判断最低档�
   drag(0, 310);
   expect(change).toHaveBeenCalledWith(false);
 });
+
+function gestureSheet(reduced = false) {
+  render(
+    <SwellMotionProvider reducedMotion={reduced ? "always" : "never"}>
+      <BottomSheet
+        defaultOpen
+        title="轻划"
+        snapPoints={[0.25, 0.5, 0.75]}
+        disableExitAnimation
+      />
+    </SwellMotionProvider>,
+  );
+  const panel = screen.getByRole("dialog");
+  const handle = screen.getByRole("button", { name: "调整面板高度" });
+  vi.spyOn(
+    panel.previousElementSibling!,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 0, 375, 800));
+  vi.spyOn(panel, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 0, 375, parseFloat(panel.style.height) * 8),
+  );
+  return { panel, handle, drag: pointerTarget(handle) };
+}
+
+it("BottomSheet 轻划只切相邻档，最低档快划关闭，严格区分 24px 和 450px/s", () => {
+  const { panel, drag, handle } = gestureSheet();
+  drag(0, 24, false, 20);
+  drag(0, 45, false, 100);
+  expect(panel).toBeInTheDocument();
+  drag(0, -30, false, 40);
+  fireEvent.click(handle, { detail: 1 });
+  expect(panel.style.height).toBe("50%");
+  drag(0, -30, false, 40);
+  expect(panel.style.height).toBe("75%");
+  drag(0, 30, false, 40);
+  expect(panel.style.height).toBe("50%");
+  drag(0, 30, false, 40);
+  expect(panel.style.height).toBe("25%");
+  drag(0, 30, false, 40);
+  expect(panel).not.toBeInTheDocument();
+});
+
+it("BottomSheet 只按末段速度判定，停住后松手不触发快划", () => {
+  const { panel, handle } = gestureSheet();
+  fireEvent.pointerDown(handle);
+  fireEvent.pointerMove(handle, { clientY: 40, timeStamp: 1040 });
+  fireEvent.pointerUp(handle, { clientY: 40, timeStamp: 1240 });
+  expect(panel).toBeInTheDocument();
+  fireEvent.pointerDown(handle);
+  fireEvent.pointerMove(handle, { clientY: -4, timeStamp: 1300 });
+  fireEvent.pointerMove(handle, { clientY: -35, timeStamp: 1330 });
+  fireEvent.pointerUp(handle, { clientY: -35, timeStamp: 1340 });
+  expect(panel.style.height).toBe("50%");
+});
+
+it.each([false, true])(
+  "BottomSheet 越界阻尼和最高档回弹，减弱动效 %s",
+  (reduced) => {
+    const { panel, handle } = gestureSheet(reduced);
+    fireEvent.pointerDown(handle);
+    fireEvent.pointerMove(handle, { clientY: -520, timeStamp: 1040 });
+    expect(panel.style.height).toBe(reduced ? "600px" : "660px");
+    fireEvent.pointerMove(handle, { clientY: -640, timeStamp: 1050 });
+    expect(panel.style.height).toBe(reduced ? "600px" : "680px");
+    fireEvent.pointerUp(handle, { clientY: -640, timeStamp: 1060 });
+    expect(panel.style.height).toBe("75%");
+    expect(panel.style.transition).toContain(reduced ? "none" : "linear(");
+  },
+);
 
 it("BottomSheet 受控关闭、退场隔离和打断退场", () => {
   const change = vi.fn();
@@ -286,6 +366,62 @@ it.each(["user", "always"] as const)(
     await waitFor(() => expect(toast).not.toBeInTheDocument());
   },
 );
+
+function gestureToast() {
+  render(
+    <ToastProvider>
+      <Notify />
+      <Toaster />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByText("通知"));
+  const toast = screen.getByRole("status").parentElement!;
+  return { toast, drag: pointerTarget(toast) };
+}
+
+it.each([-1, 1])("Toast 慢拖 59px 保留、60px 关闭，方向 %i", async (sign) => {
+  const { toast, drag } = gestureToast();
+  drag(sign * 59, 0);
+  expect(toast.style.translate).toBe("0px");
+  drag(sign * 60, 0);
+  await waitFor(() => expect(toast).not.toBeInTheDocument());
+});
+
+it.each([-1, 1])(
+  "Toast 轻划严格超过 20px 和 500px/s 才关闭，方向 %i",
+  async (sign) => {
+    const { toast, drag } = gestureToast();
+    drag(sign * 20, 0, false, 20);
+    drag(sign * 30, 0, false, 60);
+    drag(sign * 30, 40, false, 30);
+    expect(toast.style.translate).toBe("0px");
+    drag(sign * 30, 0, false, 40);
+    await waitFor(() => expect(toast).not.toBeInTheDocument());
+  },
+);
+
+it("Toast 松手前快速反向甩动，按释放速度的绝对值判定", async () => {
+  const { toast } = gestureToast();
+  fireEvent.pointerDown(toast);
+  fireEvent.pointerMove(toast, { clientX: 55, timeStamp: 1300 });
+  fireEvent.pointerMove(toast, { clientX: 30, timeStamp: 1330 });
+  fireEvent.pointerUp(toast, { clientX: 30, timeStamp: 1340 });
+  await waitFor(() => expect(toast).not.toBeInTheDocument());
+});
+
+it("Toast 忽略第二指，反向拖过起点有阻尼，停住后短滑回弹", () => {
+  const { toast } = gestureToast();
+  fireEvent.pointerDown(toast);
+  fireEvent.pointerMove(toast, { clientX: 25, timeStamp: 1020 });
+  fireEvent.pointerDown(toast, { pointerId: 2 });
+  fireEvent.pointerMove(toast, { clientX: 100, pointerId: 2, timeStamp: 1030 });
+  fireEvent.pointerUp(toast, { clientX: 100, pointerId: 2, timeStamp: 1040 });
+  expect(toast.style.translate).toBe("25px");
+  fireEvent.pointerMove(toast, { clientX: -40, timeStamp: 1060 });
+  expect(toast.style.translate).toBe("-30px");
+  fireEvent.pointerUp(toast, { clientX: -40, timeStamp: 1260 });
+  expect(toast.style.translate).toBe("0px");
+});
 
 it("窄容器 Dock 保留按钮宽度，减弱动效时取消平滑滚动", () => {
   const dock = (

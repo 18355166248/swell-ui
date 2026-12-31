@@ -8,6 +8,7 @@ import {
   FieldDescription,
   FieldError,
   Form,
+  Input,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -18,6 +19,13 @@ const options = Array.from({ length: 60 }, (_, index) => ({
   label: "主播" + index,
   value: "owner-" + index,
 }));
+
+function Slots({ children }) {
+  return children.control;
+}
+function When({ show, children }) {
+  return show ? children : null;
+}
 
 function Fixture() {
   const [show, setShow] = useState(true);
@@ -37,6 +45,18 @@ function Fixture() {
       }),
       h(FieldDescription, { id: "help" }, "按姓名搜索"),
       h(FieldError, null, "请选择主播"),
+    ),
+    h(
+      Field,
+      { id: "slot" },
+      h(FieldLabel, null, "名称"),
+      h(Slots, null, { control: h(Input) }),
+      h(
+        When,
+        { show: false },
+        h(FieldDescription, { id: "hint" }, "说明"),
+        h(FieldError, { id: "bad" }, "错误"),
+      ),
     ),
     h(
       Tabs,

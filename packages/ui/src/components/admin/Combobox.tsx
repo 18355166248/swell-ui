@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from "react";
@@ -43,6 +44,29 @@ export type ComboboxProps = Omit<
     | ({ multiple?: false } & Selection<string>)
     | ({ multiple: true } & Selection<string[]>)
   );
+
+// 仅服务端输出和水合首帧需要原生校验，普通客户端渲染直接使用自定义提示。
+const subscribe = () => () => {};
+function RequiredFallback({ form }: { form?: string }) {
+  const server = useSyncExternalStore(
+    subscribe,
+    () => false,
+    () => true,
+  );
+  if (!server) return null;
+  // hidden 和 readOnly 输入不参与约束校验。单个空选项不会随搜索文字改变，也不提交额外字段。
+  return (
+    <select
+      form={form}
+      required
+      tabIndex={-1}
+      aria-label="请选择一项"
+      className="swell:sr-only"
+    >
+      <option value="">请选择一项</option>
+    </select>
+  );
+}
 
 export function Combobox({
   options,
@@ -214,6 +238,7 @@ export function Combobox({
               }
             }}
           />
+          {missing && !disabled && <RequiredFallback form={props.form} />}
           {clearable && selected.length > 0 && !disabled && (
             <button
               type="button"

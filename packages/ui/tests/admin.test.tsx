@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -388,6 +389,107 @@ it.each([
     "nested",
   );
 });
+
+it("Field 不遍历自定义组件的对象插槽，控件挂载后注册显式 id", () => {
+  function Slots({ children }: { children: { control: ReactNode } }) {
+    return <div>{children.control}</div>;
+  }
+  const field = (
+    <Field>
+      <FieldLabel>名称</FieldLabel>
+      <Slots>{{ control: <Input id="slot-control" /> }}</Slots>
+      <FieldDescription>插槽说明</FieldDescription>
+    </Field>
+  );
+  expect(renderToString(field)).toContain('id="slot-control"');
+  render(field);
+  const control = screen.getByLabelText("名称");
+  expect(control.id).toBe("slot-control");
+  expect(control).toHaveAccessibleDescription("插槽说明");
+});
+
+it("Field 不预注册条件组件中未渲染的提示，切换时按实际挂载更新", () => {
+  function When({ show, children }: { show: boolean; children: ReactNode }) {
+    return show ? children : null;
+  }
+  const view = (show: boolean) => (
+    <Field>
+      <FieldLabel>名称</FieldLabel>
+      <Input id="conditional" />
+      <When show={show}>
+        <FieldDescription id="hint">说明</FieldDescription>
+        <FieldError id="bad">错误</FieldError>
+      </When>
+    </Field>
+  );
+  const html = renderToString(view(false));
+  expect(html).not.toContain("aria-describedby");
+  expect(html).toContain('aria-invalid="false"');
+  const { rerender } = render(view(false));
+  const control = screen.getByLabelText("名称");
+  expect(control).not.toHaveAttribute("aria-describedby");
+  expect(control).toHaveAttribute("aria-invalid", "false");
+  rerender(view(true));
+  expect(control).toHaveAccessibleDescription("说明 错误");
+  expect(control).toHaveAttribute("aria-invalid", "true");
+  rerender(view(false));
+  expect(control).not.toHaveAttribute("aria-describedby");
+  expect(control).toHaveAttribute("aria-invalid", "false");
+});
+
+it.each([
+  ["单选空值", <Combobox name="owner" options={options} required />, false, []],
+  [
+    "多选空值",
+    <Combobox name="owner" multiple options={options} required />,
+    false,
+    [],
+  ],
+  [
+    "单选有值",
+    <Combobox name="owner" defaultValue="a" options={options} required />,
+    true,
+    ["a"],
+  ],
+  [
+    "多选有值",
+    <Combobox
+      name="owner"
+      multiple
+      value={["a", "b"]}
+      options={options}
+      required
+    />,
+    true,
+    ["a", "b"],
+  ],
+  [
+    "禁用",
+    <Combobox name="owner" required disabled options={options} />,
+    true,
+    [],
+  ],
+  ["非必填", <Combobox name="owner" options={options} />, true, []],
+] as const)(
+  "Combobox 水合前的原生校验和提交值支持%s",
+  (_, control, valid, expected) => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<Form id="ssr-form">{control}</Form>);
+    const form = container.querySelector("form")!;
+    const submit = vi.fn();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submit(new FormData(form).getAll("owner"));
+    });
+    expect(form.checkValidity()).toBe(valid);
+    const input = form.querySelector<HTMLInputElement>("[role=combobox]")!;
+    input.value = "xyz";
+    expect(form.checkValidity()).toBe(valid);
+    form.requestSubmit();
+    if (valid) expect(submit).toHaveBeenCalledWith(expected);
+    else expect(submit).not.toHaveBeenCalled();
+  },
+);
 
 it.each([false, true])(
   "Combobox multiple=%s 必填只校验已选值，无效搜索不能提交",

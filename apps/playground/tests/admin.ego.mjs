@@ -39,23 +39,62 @@ async function checkContracts() {
   const home = new URL(".", await page.url());
   await page.goto(new URL("tests/admin/index.html", home).href);
   await page.waitForSelector("#owner");
+  const submitted = () =>
+    page.evaluate(() => {
+      const form = document.querySelector("form");
+      let result = null;
+      function collect(event) {
+        event.preventDefault();
+        result = new FormData(form).getAll("owner");
+      }
+      form.addEventListener("submit", collect);
+      form.requestSubmit();
+      form.removeEventListener("submit", collect);
+      return result;
+    });
   const associations = () =>
     page.evaluate(() => {
       const control = document.querySelector("#owner");
+      const slot = document.querySelector("#slot");
       return [
         document.querySelector("label").control === control,
         control.getAttribute("aria-describedby"),
         control.getAttribute("aria-invalid"),
+        slot.labels[0].textContent,
+        slot.getAttribute("aria-describedby"),
+        slot.getAttribute("aria-invalid"),
       ];
     });
-  const expected = [true, "help owner-field-error", "true"];
+  const expected = [
+    true,
+    "help owner-field-error",
+    "true",
+    "名称",
+    null,
+    "false",
+  ];
   assert.deepEqual(await associations(), expected);
+  // 水合前没有自定义校验和事件处理，即使填了搜索词也不能提交空选择。
+  assert.equal(
+    await page.evaluate(() => document.querySelector("form").checkValidity()),
+    false,
+  );
+  await page.snapshot();
+  await page.fill("#owner", "xyz");
+  assert.equal(await submitted(), null);
   await click("#hydrate");
   await page.waitForFunction(
-    () => document.querySelector("#owner").validity.customError,
+    () =>
+      document.querySelector("#owner").validity.customError &&
+      !document.querySelector("form :required"),
   );
   assert.deepEqual(await associations(), expected);
 
+  assert.equal(await submitted(), null);
+  // 浏览器将焦点还给搜索框并打开选项，先收起再验证下方标签页。
+  assert.equal(await page.evaluate(() => document.activeElement.id), "owner");
+  await button("收起选项");
+  await page.waitForSelector("[role=combobox][aria-expanded=false]");
   const stops = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('[role=tab][tabindex="0"]')].map(
@@ -80,19 +119,6 @@ async function checkContracts() {
   assert.deepEqual(await visible(), ["最后面板"]);
   assert.deepEqual(await stops(), ["最后一项"]);
 
-  const submitted = () =>
-    page.evaluate(() => {
-      const form = document.querySelector("form");
-      let result = null;
-      function collect(event) {
-        event.preventDefault();
-        result = new FormData(form).getAll("owner");
-      }
-      form.addEventListener("submit", collect);
-      form.requestSubmit();
-      form.removeEventListener("submit", collect);
-      return result;
-    });
   const activeVisible = () =>
     page.waitForFunction(
       () => {
@@ -138,7 +164,7 @@ async function checkContracts() {
   await button("清空选择");
   assert.equal(await submitted(), null);
   console.log(
-    "SSR 和水合关联、原生必填与提交值、长列表高亮滚动、面板互斥、动态标签键盘入口通过",
+    "对象插槽、条件提示、SSR 和水合关联、水合前后必填与提交值、长列表高亮滚动、面板互斥、动态标签键盘入口通过",
   );
   await page.goto(new URL("#admin", home).href);
 }

@@ -1,5 +1,6 @@
 import {
   Children,
+  Fragment,
   isValidElement,
   useId,
   useContext,
@@ -45,8 +46,19 @@ function initialField(children: ReactNode, id: string) {
         type === Combobox
       )
         field.controlId = props.id;
-      else {
-        if (type === Select) field.controlId = props.id;
+      else if (type === Select) {
+        field.controlId = props.id;
+        if (!("options" in props) || props.options === undefined)
+          visit(props.children);
+      } else if (
+        type === Fragment ||
+        type === FieldLabel ||
+        type === "div" ||
+        type === "span" ||
+        type === "section" ||
+        type === "fieldset"
+      ) {
+        // 自定义组件可能接收对象插槽或跳过 children，仅由实际挂载的控件和提示注册。
         visit(props.children);
       }
     });

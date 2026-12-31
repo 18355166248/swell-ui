@@ -49,6 +49,7 @@
     --sw-layer-edge: rgb(34 47 74 / 19%);
     --sw-layer-light: rgb(255 255 255 / 46%);
     --sw-glass-tint: 63%;
+    --sw-mesh-strength: 82%;
     --sw-canvas: #f6f6f4;
     --sw-surface: #fff;
     --sw-ink: #191a1c;
@@ -71,6 +72,7 @@
     --sw-layer-edge: rgb(255 255 255 / 22%);
     --sw-layer-light: rgb(255 255 255 / 12%);
     --sw-glass-tint: 74%;
+    --sw-mesh-strength: 45%;
     --sw-canvas: #141517;
     --sw-surface: #1e2023;
     --sw-ink: #f4f5f6;
@@ -785,6 +787,72 @@
   .sw-toast[data-variant="error"] {
     --sw-toast-color: var(--sw-danger);
   }
+  .sw-mesh-layer {
+    --sw-mesh-a: #3f87ff;
+    --sw-mesh-b: #47e5d6;
+    --sw-mesh-c: #a2e5ff;
+    --sw-mesh-d: #6377ed;
+    background: var(--sw-canvas);
+  }
+  .sw-mesh[data-variant="aurora"] > .sw-mesh-layer {
+    --sw-mesh-a: #7960f9;
+    --sw-mesh-b: #59efa6;
+    --sw-mesh-c: #1cd6c4;
+    --sw-mesh-d: #8a9aff;
+  }
+  .sw-mesh[data-variant="cream"] > .sw-mesh-layer {
+    --sw-mesh-a: #ffbed5;
+    --sw-mesh-b: #fff2cb;
+    --sw-mesh-c: #ffe4d6;
+    --sw-mesh-d: #a2ceff;
+  }
+  .sw-mesh-field {
+    position: absolute;
+    inset: -5%;
+  }
+  .sw-mesh-field > span {
+    position: absolute;
+    width: 86%;
+    height: 105%;
+    left: -19%;
+    top: -34%;
+    color: color-mix(
+      in srgb,
+      var(--sw-mesh-spot, var(--sw-mesh-a)) var(--sw-mesh-strength),
+      var(--sw-canvas)
+    );
+    background: radial-gradient(closest-side, currentColor 8%, transparent);
+    filter: blur(var(--sw-mesh-blur));
+  }
+  .sw-mesh-field > span:nth-child(even) {
+    left: 33%;
+  }
+  .sw-mesh-field > span:nth-child(n + 3) {
+    top: 21%;
+  }
+  .sw-mesh-field > span:nth-child(2) {
+    --sw-mesh-spot: var(--sw-mesh-b);
+    animation-delay: calc(-0.32 * var(--sw-mesh-period));
+    animation-direction: reverse;
+  }
+  .sw-mesh-field > span:nth-child(3) {
+    --sw-mesh-spot: var(--sw-mesh-c);
+    animation-delay: calc(-0.66 * var(--sw-mesh-period));
+  }
+  .sw-mesh-field > span:nth-child(4) {
+    --sw-mesh-spot: var(--sw-mesh-d);
+    animation-direction: reverse;
+  }
+  .sw-mesh-layer[data-moving="true"] > .sw-mesh-field {
+    transition: transform 450ms ease-out;
+  }
+  .sw-mesh-layer[data-moving="true"] > .sw-mesh-field > span {
+    animation-name: sw-mesh-flow;
+    animation-duration: var(--sw-mesh-period);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
   .sw-shiny-text {
     color: var(--sw-ink);
   }
@@ -822,6 +890,19 @@
         animation: sw-text-shine ease-in-out infinite;
       }
     }
+  }
+}
+
+@keyframes sw-mesh-flow {
+  0%,
+  100% {
+    transform: translate3d(-7%, 6%, 0) scale(1.08);
+  }
+  33% {
+    transform: translate3d(13%, -9%, 0) scale(1.2);
+  }
+  67% {
+    transform: translate3d(6%, 12%, 0) scale(0.94);
   }
 }
 

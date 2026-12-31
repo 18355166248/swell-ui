@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
+import { MeshGradient } from "@swell/ui";
 import swell from "./swell.webp";
 import "./Wave.css";
 
-export function Wave({ paused }: { paused: boolean }) {
+export function Wave({ paused, home }: { paused: boolean; home: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLDivElement>(null);
 
@@ -49,6 +50,7 @@ export function Wave({ paused }: { paused: boolean }) {
         </div>
         <div className="wave-glint" />
       </div>
+      {home && <MeshGradient className="wave-mesh" speed={paused ? 0 : 1} />}
     </div>
   );
 }

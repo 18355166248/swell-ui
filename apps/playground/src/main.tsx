@@ -99,7 +99,7 @@ function App() {
           data-page={page.id}
           onClick={follow}
         >
-          <Wave paused={paused || full} />
+          <Wave home={page.id === "site"} paused={paused || full} />
           <header>
             <nav aria-label="主导航" className="site-line site-width">
               <a

@@ -105,17 +105,6 @@ html:has(.site) {
   --sw-ink: white;
   --sw-surface: #f5f9ff;
 }
-.site[data-page="site"] .site-wave::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 42% 42% at 24% 55%,
-    #020a18ad,
-    transparent
-  );
-}
 .site-hero .site-rays {
   color: #daeaff;
   opacity: 0.58;
@@ -127,51 +116,13 @@ html:has(.site) {
   pointer-events: auto;
 }
 .site-intro {
-  text-shadow:
-    0 2px 12px #01081b,
-    0 1px 4px #01081b;
+  align-self: flex-end;
+  gap: 14px;
 }
-.site-kicker,
 .signal-head span {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-.site-kicker {
-  color: #d0e5ff;
-  font:
-    500 13px ui-monospace,
-    monospace;
-  letter-spacing: 0.05em;
-}
-.site-kicker i {
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-  background: #98e1ff;
-  box-shadow: 0 0 12px #6cf;
-}
-.site-intro h1 {
-  font-size: clamp(75px, 8vw, 124px);
-  font-weight: 640;
-  word-spacing: 0.04em;
-  letter-spacing: -0.056em;
-  line-height: 1.12;
-  margin: 12px 0;
-}
-.site-intro p {
-  font-size: clamp(16px, 1.52vw, 22px);
-  font-weight: 500;
-  line-height: 1.65;
-  letter-spacing: 0.01em;
-}
-.site-intro p > span {
-  color: #aee6ff;
-  margin-inline: 0.15em;
-}
-.site-intro .site-line {
-  margin-top: 34px;
-  gap: 14px;
 }
 .site-hero .sw-button {
   border-radius: 50px;
@@ -468,9 +419,6 @@ html:has(.site) {
   .site-hero {
     padding-inline: 2%;
   }
-  .site-intro h1 {
-    font-size: 70px;
-  }
   .platforms {
     padding: 30px 3%;
     gap: 52px 12px;
@@ -485,30 +433,18 @@ html:has(.site) {
 @media (max-width: 720px) {
   .site[data-page="site"]:not([data-expanded="true"]) {
     --art-height: 474px;
-    --art-top: clamp(200px, 29svh, 295px);
+    --art-top: clamp(20px, 7svh, 80px);
     --stage-top: clamp(562px, 80svh, 740px);
   }
-  .site[data-page="site"] .site-wave::after {
-    background: linear-gradient(#01040b 27%, transparent 54%);
-  }
   .site-hero {
-    flex-direction: column;
-    text-align: center;
-    gap: 40px;
-    padding: 50px 0 128px;
+    flex-direction: column-reverse;
+    gap: 24px;
+    padding: clamp(160px, 26svh, 275px) 0 128px;
     justify-content: center;
     min-height: calc(100svh - var(--header-height));
   }
-  .site-kicker,
-  .site-intro .site-line {
-    justify-content: center;
-  }
-  .site-intro h1 {
-    font-size: clamp(60px, 16vw, 80px);
-    margin: 9px auto;
-  }
-  .site-intro .site-line {
-    margin-top: 22px;
+  .site-intro {
+    align-self: center;
   }
   .site-intro .sw-button {
     height: 43px;

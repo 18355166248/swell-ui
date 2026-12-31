@@ -15,10 +15,8 @@ import {
 import {
   AnimatedBeam,
   BackgroundBeams,
-  BlurText,
   BorderBeam,
   Button,
-  LayoutTextFlip,
   NumberCounter,
   TiltCard3D,
   TiltCard3DItem,
@@ -144,39 +142,23 @@ export function Showcase({ paused }: { paused: boolean }) {
   return (
     <section className="site-hero" aria-label="Swell UI">
       {!paused && <BackgroundBeams className="site-rays" count={10} />}
-      <div className="site-intro">
-        <div className="site-kicker">
-          <i /> React 19 &nbsp; / &nbsp; v0.4.0
-        </div>
-        <h1>
-          <BlurText>Swell UI</BlurText>
-        </h1>
-        <p>
-          为
-          <LayoutTextFlip
-            interval={paused ? 0 : 3400}
-            words={["桌面应用", "移动界面", "浏览器扩展", "Web 应用"]}
-          />
-          打造的 React 组件库
-        </p>
-        <div className="site-line">
-          <Button asChild size="lg" className="explore">
-            <a href="#gallery">
-              浏览组件 <ArrowUpRight />
-            </a>
-          </Button>
-          <Button
-            size="lg"
-            material={material}
-            onClick={() =>
-              document
-                .querySelector(".site-demo")
-                ?.scrollIntoView({ block: "start" })
-            }
-          >
-            组合预览 <ArrowDown />
-          </Button>
-        </div>
+      <div className="site-line site-intro">
+        <Button asChild size="lg" className="explore">
+          <a href="#gallery">
+            浏览组件 <ArrowUpRight />
+          </a>
+        </Button>
+        <Button
+          size="lg"
+          material={material}
+          onClick={() =>
+            document
+              .querySelector(".site-demo")
+              ?.scrollIntoView({ block: "start" })
+          }
+        >
+          组合预览 <ArrowDown />
+        </Button>
       </div>
       <Signal paused={paused} />
     </section>

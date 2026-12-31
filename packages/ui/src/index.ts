@@ -43,6 +43,7 @@ export * from "./components/ScrollArea.js";
 export * from "./components/Separator.js";
 export * from "./components/Textarea.js";
 export * from "./components/FloatingDock.js";
+export * from "./components/MeshGradient.js";
 export * from "./components/DynamicIsland.js";
 export * from "./components/MorphingDialog.js";
 export * from "./components/TiltCard3D.js";

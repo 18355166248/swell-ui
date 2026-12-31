@@ -62,14 +62,14 @@ try {
     Input, ToastProvider, Toaster, useToast, Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
     DrawerDescription, DrawerFooter, DrawerClose, Progress, TooltipProvider, Tooltip, TooltipTrigger, TooltipContent,
     BlurText, ShinyText, RippleButton, AnimatedTabs, BorderBeam, Button, ButtonGroup, Card, ClickSpark, CopyButton, Magnetic,
-    FloatingDock, DynamicIsland, TiltCard3D, TiltCard3DItem, AnimatedBeam, TracingBeam, BackgroundBeams,
+    FloatingDock, DynamicIsland, TiltCard3D, TiltCard3DItem, AnimatedBeam, TracingBeam, BackgroundBeams, MeshGradient,
     MorphingDialog, MorphingDialogTrigger, MorphingDialogContainer, MorphingDialogContent, MorphingDialogTitle,
     MorphingDialogDescription, MorphingDialogClose, TextScramble, LayoutTextFlip,
     NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
   } from "@swell/ui";
   import { BottomSheet, ActionSheet, MobileTabBar, useToast as mobileToast } from "@swell/ui/mobile";
   import {
-    Command, CommandDialog, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty, CommandSeparator, CommandShortcut,
+    MeshGradient as DesktopMeshGradient, Command, CommandDialog, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty, CommandSeparator, CommandShortcut,
     ResizablePanelGroup, ResizablePanel, ResizableHandle, Tree, Toolbar, ToolbarGroup, ToolbarButton, ToolbarSeparator,
     ScrollArea as DesktopScrollArea, Menu, ContextMenu as DesktopMenu, FloatingDock as DesktopDock, ButtonGroup as DesktopGroup } from "@swell/ui/desktop";
   import {
@@ -88,13 +88,16 @@ try {
     import "@swell/ui/styles.css";
     import { createRef, type ComponentProps } from "react";
     ${imports}
-    import type { ButtonMaterial, ButtonProps } from "@swell/ui";
+    import type { ButtonMaterial, ButtonProps, MeshGradientProps } from "@swell/ui";
     import type { FloatingDockProps, FloatingDockItem, DynamicIslandProps, DynamicIslandState,
       MorphingDialogProps, MorphingDialogTriggerProps, MorphingDialogContainerProps, MorphingDialogContentProps,
       MorphingDialogTitleProps, MorphingDialogDescriptionProps, MorphingDialogCloseProps, TiltCard3DProps,
       TiltCard3DItemProps, AnimatedBeamProps, TracingBeamProps, BackgroundBeamsProps, TextScrambleProps, LayoutTextFlipProps
     } from "@swell/ui";
     import type { TreeItem, CommandItemProps, ResizablePanelProps, ToolbarButtonProps, ScrollAreaProps } from "@swell/ui/desktop";
+    const mesh: MeshGradientProps = { variant: "custom", colors: ["#eff", "#346"] as const, interactive: true, speed: 1.5, blur: 18 };
+    // @ts-expect-error 调色板仅支持预设与 custom
+    const invalidMesh: MeshGradientProps = {variant: "forest"};
     const files: TreeItem[] = [{id:"src",label:"源码",icon:<svg/>,children:[{id:"app",label:"应用"}]}];
     // @ts-expect-error 不支持其他滚动方向
     const badScroll: ScrollAreaProps = {orientation:"diagonal"};
@@ -319,6 +322,9 @@ try {
           </MorphingDialogContainer>
         </MorphingDialog>
         <TiltCard3D surface="glass"><TiltCard3DItem translateZ={42}>分层</TiltCard3DItem></TiltCard3D>
+        <MeshGradient {...mesh} ref={beamRoot} onPointerMove={event => event.currentTarget.focus()}>
+          <DesktopMeshGradient variant="cream" aria-label="奶油色" />
+        </MeshGradient>
         <TracingBeam><BackgroundBeams /><AnimatedBeam containerRef={beamRoot} fromRef={anchorRef} toRef={createRef<HTMLSpanElement>()} direction="both" /></TracingBeam>
         <TextScramble replayKey={2}>Swell</TextScramble><LayoutTextFlip words={["A","B"] as const} />
         <BlurText by="word">Swell UI</BlurText>
@@ -392,6 +398,8 @@ try {
     ".sw-cta-arrow",
     ".sw-inline-feedback",
     ".sw-shiny-text",
+    ".sw-mesh-layer",
+    "sw-mesh-flow",
     ".sw-countdown",
     "--swell-touch-target",
     "--swell-safe-bottom",

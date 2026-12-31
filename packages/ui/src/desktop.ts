@@ -1,6 +1,7 @@
 export * from "./components/ContextMenu.js";
 export * from "./components/DropdownMenu.js";
 export * from "./components/FloatingDock.js";
+export * from "./components/MeshGradient.js";
 export * from "./components/ScrollArea.js";
 export * from "./components/Dialog.js";
 export * from "./components/AlertDialog.js";

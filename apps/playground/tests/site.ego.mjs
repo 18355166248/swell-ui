@@ -30,6 +30,33 @@ async function checkLayout(id) {
   });
   assert.deepEqual(fits, [true, true, true, true], id);
 }
+async function checkMesh(moving) {
+  await page.waitForFunction((active) => {
+    const layer = document.querySelector(
+      '.wave-mesh[data-variant="ocean"] > [aria-hidden="true"]',
+    );
+    return layer?.dataset.moving === String(active);
+  }, moving);
+  const mesh = await page.evaluate(() => {
+    const layer = document.querySelector(".wave-mesh > .sw-mesh-layer");
+    const spots = [...layer.querySelectorAll(".sw-mesh-field > span")];
+    const style = getComputedStyle(layer);
+    return {
+      visible: layer.clientWidth > 0 && layer.clientHeight > 0,
+      clipped: style.overflow === "hidden" && style.pointerEvents === "none",
+      colors: spots.map((spot) => getComputedStyle(spot).color),
+      animations: spots.map((spot) => getComputedStyle(spot).animationName),
+    };
+  });
+  assert.ok(mesh.visible && mesh.clipped);
+  assert.equal(new Set(mesh.colors).size, 4);
+  assert.deepEqual(
+    mesh.animations,
+    Array(4).fill(moving ? "sw-mesh-flow" : "none"),
+  );
+  return mesh.colors;
+}
+
 async function checkExpandedReturn(top) {
   assert.ok(top > 0);
   for (const back of [true, false]) {
@@ -188,6 +215,10 @@ try {
       )
     )
       await button("播放光效");
+    const palette = await checkMesh(true);
+    await button("暂停光效");
+    await checkMesh(false);
+    await button("播放光效");
     await button("暂停采样");
     await click('role:button[name="10 Hz"]');
     await page.waitForSelector('header button[aria-label="采样频率 +10 Hz"]');
@@ -213,6 +244,16 @@ try {
       (old) => document.documentElement.dataset.theme !== old,
       before,
     );
+    const switched = await checkMesh(true);
+    assert.notDeepEqual(switched, palette);
+    await page.cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    assert.deepEqual(await checkMesh(false), switched);
+    await page.cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+    });
+    await checkMesh(true);
     const seen = new Set();
     for (let i = 0; i < 4; i++) {
       await click('.site-dock button[aria-label^="切换材质"]');
@@ -269,7 +310,7 @@ try {
     console.log(
       width,
       before,
-      "主题切换、四视图、四材质、四个弹窗、复制、预览复位、连线和滚动通过",
+      "液态光影、减弱动效、主题切换、四视图、四材质、四个弹窗、复制、预览复位、连线和滚动通过",
     );
   }
   const errors = (await page.events()).filter(

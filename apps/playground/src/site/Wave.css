@@ -6,6 +6,18 @@
   background: #01040b;
   mask-image: linear-gradient(black 71%, transparent);
 }
+/* 水纹保留原图的暗部，叠加的流光只提亮浪面和玻璃卡片背后。 */
+.wave-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.48;
+  mask-image: linear-gradient(transparent 10%, black 80%);
+}
+.wave-mesh > .sw-mesh-layer {
+  background: transparent;
+}
 .wave-art {
   position: absolute;
   width: clamp(100%, calc(var(--art-height) * 3), 300%);

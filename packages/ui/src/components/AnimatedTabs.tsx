@@ -32,15 +32,23 @@ export function AnimatedTabs<T extends string>({
   const id = useId();
   const group = useRef<HTMLDivElement>(null);
   const selected = useRef<HTMLButtonElement>(null);
+  const previousValue = useRef(value);
+  // Tab 导航只改变焦点。被动重排时保留当前焦点，主动切换时跟随选中值。
+  function revealCurrent(preferFocus: boolean) {
+    const focused = preferFocus
+      ? group.current?.querySelector<HTMLButtonElement>(":scope > button:focus")
+      : null;
+    const target = focused ?? selected.current;
+    if (target) reveal(target);
+  }
   useLayoutEffect(() => {
-    if (selected.current) reveal(selected.current);
+    revealCurrent(previousValue.current === value);
+    previousValue.current = value;
   }, [items, value]);
   useLayoutEffect(() => {
     // 视口或父布局变窄时，选中值和选项都可能保持不变。
     if (!group.current || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      if (selected.current) reveal(selected.current);
-    });
+    const observer = new ResizeObserver(() => revealCurrent(true));
     observer.observe(group.current);
     return () => observer.disconnect();
   }, []);

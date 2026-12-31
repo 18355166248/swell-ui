@@ -63,7 +63,7 @@ it("勾选、半选与开启态使用强调前景，关闭态滑块保留白色"
   );
 });
 
-it("分段栏缩窄和同值重载选项时显示选中项，卸载停止观察", () => {
+it("分段栏重排时优先显示焦点项，无焦点或切换值时显示选中项，卸载停止观察", () => {
   let resize!: () => void;
   const disconnect = vi.fn();
   const observe = vi.fn();
@@ -104,13 +104,31 @@ it("分段栏缩窄和同值重载选项时显示选中项，卸载停止观察"
     resize();
     expect(group.scrollLeft).toBe(437);
     group.scrollLeft = 0;
-    rerender(
-      <AnimatedTabs
-        {...props}
-        items={[{ value: "first", label: "新增" }, item]}
-      />,
-    );
+    const items = [{ value: "first", label: "首项" }, item];
+    rerender(<AnimatedTabs {...props} items={items} />);
     expect(group.scrollLeft).toBe(437);
+
+    // Shift+Tab 移到首项只改变焦点，末项仍是受控选中项。
+    const first = screen.getByRole("button", { name: "首项" });
+    vi.spyOn(first, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(4 - group.scrollLeft, 0, 100, 32),
+    );
+    width = 812;
+    group.scrollLeft = 0;
+    first.focus();
+    width = 375;
+    resize();
+    expect(group.scrollLeft).toBe(0);
+    group.scrollLeft = 100;
+    rerender(<AnimatedTabs {...props} items={[...items]} />);
+    expect(group.scrollLeft).toBe(0);
+    expect(first).toHaveFocus();
+    expect(selected).toHaveAttribute("aria-pressed", "true");
+
+    rerender(<AnimatedTabs {...props} value="first" items={items} />);
+    rerender(<AnimatedTabs {...props} items={items} />);
+    expect(group.scrollLeft).toBe(437);
+    expect(first).toHaveFocus();
     expect(onValueChange).not.toHaveBeenCalled();
     expect(selected).not.toHaveFocus();
     unmount();

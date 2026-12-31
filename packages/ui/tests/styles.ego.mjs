@@ -56,6 +56,38 @@ async function selectedInView() {
   });
 }
 
+// 等一轮布局和 ResizeObserver 通知，防止同帧的两次宽度切换被合并。
+async function afterLayout() {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+}
+
+async function checkFirstFocus() {
+  await afterLayout();
+  const state = await page.evaluate(() => {
+    const group = document.querySelector(".sw-tabs");
+    const first = group.firstElementChild;
+    const bounds = group.getBoundingClientRect();
+    const rect = first.getBoundingClientRect();
+    return {
+      focused: first.matches(":focus-visible"),
+      selected: group.lastElementChild.matches("[aria-pressed=true]"),
+      visible: rect.left >= bounds.left + 3 && rect.right <= bounds.right - 3,
+      width: innerWidth,
+    };
+  });
+  assert.deepEqual(state, {
+    focused: true,
+    selected: true,
+    visible: true,
+    width: 375,
+  });
+}
+
 async function checkContrast() {
   // 只模拟复制回执，不写入系统剪贴板。检查实际成功图标和滑块的渲染颜色。
   await page.evaluate(() => {
@@ -139,6 +171,23 @@ try {
     await page.evaluate(() => document.querySelector(".sw-tabs").scrollLeft),
     0,
   );
+  for (let i = 0; i < 5; i++) await press("Shift+Tab");
+  await page.waitForSelector(".sw-tabs button:first-child:focus-visible");
+  await viewport(375);
+  await checkFirstFocus();
+  // 模拟后台刷新数据，避免点击测试按钮把键盘焦点移出分段栏。
+  await page.snapshot();
+  await page.evaluate(() => document.querySelector("#refresh-tabs").click());
+  await page.waitForFunction(
+    () => document.querySelector("#refresh-tabs").textContent === "分段已刷新",
+  );
+  await checkFirstFocus();
+  console.log("缩窄和同值刷新时，首项焦点环可见且末项仍选中");
+
+  await viewport(812);
+  await afterLayout();
+  await press("End");
+  await page.waitForSelector(".sw-tabs button:last-child:focus");
   await viewport(375);
   await selectedInView();
   assert.deepEqual(

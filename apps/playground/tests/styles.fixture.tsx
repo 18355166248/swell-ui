@@ -20,6 +20,9 @@ function Fixture() {
         value={value}
         onValueChange={setValue}
       />
+      <button id="refresh-tabs" onClick={() => setItems([...items])}>
+        {items === tabs ? "刷新分段" : "分段已刷新"}
+      </button>
       <button onClick={() => setItems([...tabs.slice(1), tabs[0]])}>
         重排分段
       </button>

@@ -48,7 +48,7 @@ export function FloatingDock({
         aria-label={label}
         data-surface={surface}
         className={cn(
-          "sw-box swell:inline-flex swell:items-center swell:gap-2 swell:rounded-3xl swell:border swell:border-sw-line swell:bg-sw-surface swell:p-2 swell:text-sw-ink swell:shadow-sw-raised",
+          "sw-box swell:inline-flex swell:min-w-0 swell:max-w-full swell:items-center swell:gap-2 swell:rounded-3xl swell:border swell:border-sw-line swell:bg-sw-surface swell:p-2 swell:text-sw-ink swell:shadow-sw-raised",
           surfaceClass(surface),
           className,
         )}
@@ -71,14 +71,23 @@ export function FloatingDock({
           buttons[(index + step + buttons.length) % buttons.length].focus();
         }}
       >
-        {items.map((item) => (
-          <DockButton
-            key={item.label}
-            item={item}
-            cursor={cursor}
-            reduced={reduced}
-          />
-        ))}
+        {/* 纵向留白抵消图标上浮和缩放，提示通过 Portal 独立定位。 */}
+        <div
+          className={cn(
+            "sw-dock-scroll swell:flex swell:min-w-0 swell:items-center swell:overflow-x-auto swell:overscroll-x-contain",
+            !reduced && "swell:scroll-smooth",
+          )}
+          onScroll={() => cursor.set(Infinity)}
+        >
+          {items.map((item) => (
+            <DockButton
+              key={item.label}
+              item={item}
+              cursor={cursor}
+              reduced={reduced}
+            />
+          ))}
+        </div>
       </div>
     </TooltipProvider>
   );
@@ -116,7 +125,7 @@ function DockButton({
           ref={button}
           aria-label={item.label}
           onClick={item.onClick}
-          className="sw-control swell:grid swell:size-11 swell:place-items-center swell:rounded-xl swell:hover:bg-sw-soft"
+          className="sw-control swell:grid swell:size-11 swell:shrink-0 swell:place-items-center swell:rounded-xl swell:hover:bg-sw-soft"
         >
           <motion.span
             aria-hidden="true"

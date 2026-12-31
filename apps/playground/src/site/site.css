@@ -734,7 +734,7 @@ html:has(.catalog-tabs) {
     margin-right: 6px;
   }
   .site-link {
-    padding-inline: clamp(8px, 2.8vw, 16px);
+    padding-inline: clamp(6px, 2.1vw, 16px);
   }
   .site-link span:first-child {
     display: none;
@@ -872,7 +872,7 @@ html:has(.catalog-tabs) {
     padding-inline: 9px;
   }
   .site-link {
-    padding-inline: 8px;
+    padding-inline: 5px;
     font-size: 12px;
   }
   .site header .sw-button {

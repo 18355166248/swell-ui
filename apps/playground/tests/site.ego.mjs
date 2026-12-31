@@ -179,7 +179,7 @@ try {
       deviceScaleFactor: 1,
       mobile: width === 375,
     });
-    await page.goto(new URL("/#site", await page.url()).href);
+    await page.goto(new URL("#site", await page.url()).href);
     await page.reload();
     await checkLayout("site");
     if (

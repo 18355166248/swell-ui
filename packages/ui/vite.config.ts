@@ -5,9 +5,14 @@ export default defineConfig({
   plugins: [tailwindcss()],
   build: {
     lib: {
-      entry: "build.ts",
+      entry: {
+        index: "build.ts",
+        mobile: "src/mobile.ts",
+        desktop: "src/desktop.ts",
+        admin: "src/admin.ts",
+      },
       formats: ["es"],
-      fileName: "index",
+      fileName: (_, name) => name + ".js",
       cssFileName: "styles",
     },
     // 保留宿主的 React 和 Motion 上下文，避免打包多份运行时。

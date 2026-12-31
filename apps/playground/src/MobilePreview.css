@@ -1,0 +1,212 @@
+.site[data-page="mobile"] main.site-width {
+  margin-top: 24px;
+}
+.mobile-preview {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 48px;
+}
+.mobile-settings {
+  width: 260px;
+  padding: 18px;
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-line);
+  border-radius: 22px;
+  box-shadow: var(--sw-raised);
+}
+.mobile-settings h1 {
+  font-weight: 600;
+  font-size: 18px;
+}
+.mobile-settings small,
+.mobile-phone small,
+.mobile-targets p,
+.mobile-article p:first-child {
+  color: var(--sw-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.mobile-surfaces {
+  display: flex;
+  background: var(--sw-soft);
+  padding: 3px;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.mobile-surfaces button {
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+}
+.mobile-surfaces [aria-pressed="true"] {
+  background: var(--sw-surface);
+  box-shadow: var(--sw-raised);
+}
+.mobile-phone {
+  width: min(375px, 100%);
+  height: min(812px, calc(100dvh - 205px));
+  min-height: 400px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  border-radius: 36px;
+  box-shadow:
+    0 0 0 6px #161b23,
+    0 0 0 8px #9aa6b6,
+    0 22px 56px #091c4066;
+  /* fixed 浮层和 Toast 都定位到预览框，滚动只发生在内容区。 */
+  transform: translateZ(0);
+  overflow: hidden;
+}
+.mobile-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  flex: 1;
+  padding: 14px;
+}
+.mobile-photo {
+  border-radius: 25px;
+  overflow: hidden;
+  display: flex;
+  justify-content: end;
+  flex-direction: column;
+  height: clamp(175px, 34vh, 320px);
+  background-size: cover;
+  background-position: center;
+  color: white;
+  box-shadow: inset 0 -130px 80px -60px #011128c9;
+  padding: 22px;
+}
+.mobile-photo span {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+.mobile-photo h2 {
+  font-size: 25px;
+  font-weight: 600;
+}
+.mobile-list,
+.mobile-targets {
+  background: var(--sw-surface);
+  margin-top: 14px;
+  border-radius: 20px;
+  padding-inline: 16px;
+}
+.mobile-list > button,
+.mobile-targets {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mobile-list > button {
+  width: 100%;
+  min-height: 60px;
+}
+.mobile-list > button + button {
+  border-top: 1px solid var(--sw-line);
+}
+.mobile-list > button > svg {
+  width: 19px;
+  color: var(--sw-accent);
+}
+.mobile-list > button > svg:last-child {
+  width: 16px;
+  color: var(--sw-muted);
+}
+.mobile-list small {
+  margin-left: auto;
+}
+.mobile-targets {
+  padding-block: 16px;
+  justify-content: space-between;
+}
+.mobile-targets > span {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: 44px auto;
+  font-size: 11px;
+  color: var(--sw-muted);
+}
+.mobile-targets > span > button {
+  margin: 0;
+  position: relative;
+}
+.mobile-targets > span > button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  outline: 1px dashed var(--sw-accent);
+  border-radius: 8px;
+}
+.mobile-targets > span:first-of-type button {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--sw-track);
+  border-radius: 3px;
+  color: transparent;
+}
+.mobile-targets > span:first-of-type button[aria-pressed="true"] {
+  background: var(--sw-accent);
+  color: white;
+}
+.mobile-targets > span:first-of-type button::before {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+.mobile-article {
+  display: grid;
+  gap: 16px;
+  line-height: 1.8;
+}
+.mobile-article img {
+  border-radius: 16px;
+  width: 100%;
+}
+.mobile-phone .mobile-toast {
+  bottom: calc(90px + var(--swell-safe-bottom));
+}
+@media (max-width: 760px) {
+  .site[data-page="mobile"] main.site-width {
+    margin-top: 12px;
+  }
+  .mobile-preview {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .mobile-settings {
+    width: min(375px, 100%);
+    padding: 6px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .mobile-settings > div:first-child {
+    grid-column: 1/-1;
+  }
+  .mobile-surfaces {
+    margin: 0;
+    font-size: 13px;
+  }
+  .mobile-settings label {
+    font-size: 13px;
+  }
+  .mobile-phone {
+    height: min(812px, calc(100dvh - 298px));
+  }
+  .mobile-photo {
+    height: 150px;
+  }
+  .mobile-list > button {
+    min-height: 48px;
+  }
+}

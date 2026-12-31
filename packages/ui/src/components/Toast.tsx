@@ -83,7 +83,13 @@ function Toast({ id, message, variant, duration }: ToastItem) {
   const reduced = useMotionPreference();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [offset, setOffset] = useState<number>();
+  function resetSwipe() {
+    swipe.current = null;
+    setOffset(undefined);
+  }
+  const paused = hovered || focused || offset !== undefined;
   const remaining = useRef(duration);
   const Icon = icons[variant];
 
@@ -102,12 +108,61 @@ function Toast({ id, message, variant, duration }: ToastItem) {
   return (
     <motion.div
       data-variant={variant}
-      className="sw-box sw-toast swell:pointer-events-auto swell:relative swell:flex swell:items-center swell:gap-3 swell:overflow-hidden swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-modal"
+      className="sw-box sw-toast swell:touch-pan-y swell:pointer-events-auto swell:relative swell:flex swell:items-center swell:gap-3 swell:overflow-hidden swell:rounded-sw-panel swell:border swell:border-sw-line swell:bg-sw-surface swell:p-4 swell:text-sm swell:text-sw-ink swell:shadow-sw-modal"
       layout={reduced ? false : "position"}
       initial={hidden}
       animate={{ opacity: 1, x: 0 }}
       exit={hidden}
-      transition={{ ...spring, opacity: easeOut }}
+      transition={reduced ? { duration: 0 } : { ...spring, opacity: easeOut }}
+      style={{
+        translate: reduced ? undefined : (offset ?? 0) + "px",
+        transition:
+          reduced || offset !== undefined ? "none" : "translate 180ms ease-out",
+      }}
+      onPointerDown={(event) => {
+        // 关闭按钮和消息中的交互元素保留原生点击行为。
+        if (
+          event.button !== 0 ||
+          swipe.current ||
+          (event.target as Element).closest(
+            "button,a,input,select,textarea,[role=button]",
+          )
+        )
+          return;
+        swipe.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+        };
+        setOffset(0);
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const start = swipe.current;
+        if (!start || start.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        if (Math.abs(dx) > Math.abs(event.clientY - start.y)) setOffset(dx);
+      }}
+      onPointerUp={(event) => {
+        const start = swipe.current;
+        if (!start || start.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        if (
+          Math.abs(dx) >= 60 &&
+          Math.abs(dx) > Math.abs(event.clientY - start.y)
+        ) {
+          swipe.current = null;
+          if (!reduced)
+            setOffset(Math.sign(dx) * event.currentTarget.offsetWidth);
+          dismiss(id);
+        } else resetSwipe();
+      }}
+      onPointerCancel={(event) => {
+        if (swipe.current?.id === event.pointerId) resetSwipe();
+      }}
+      onLostPointerCapture={(event) => {
+        if (swipe.current?.id === event.pointerId) resetSwipe();
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -126,13 +181,13 @@ function Toast({ id, message, variant, duration }: ToastItem) {
       </div>
       <button
         type="button"
-        className="sw-control swell:inline-flex swell:rounded-md swell:p-1 swell:text-sw-muted swell:hover:bg-sw-soft"
+        className="sw-control sw-toast-close swell:inline-flex swell:items-center swell:justify-center swell:rounded-md swell:p-1 swell:text-sw-muted swell:hover:bg-sw-soft"
         aria-label="关闭提示"
         onClick={() => dismiss(id)}
       >
         <X size={16} aria-hidden />
       </button>
-      {duration > 0 && (
+      {duration > 0 && !reduced && (
         <span
           aria-hidden="true"
           className="sw-countdown swell:absolute swell:inset-x-0 swell:bottom-0 swell:h-0.5 swell:origin-left swell:bg-[var(--sw-toast-color)]"
@@ -153,7 +208,7 @@ export function Toaster({ className }: { className?: string }) {
       role="region"
       aria-label="通知"
       className={cn(
-        "swell:pointer-events-none swell:fixed swell:right-4 swell:bottom-4 swell:z-[60] swell:flex swell:w-[min(22rem,calc(100%-2rem))] swell:flex-col swell:gap-3",
+        "swell:pointer-events-none swell:fixed swell:right-[calc(1rem+var(--swell-safe-right))] swell:bottom-[calc(1rem+var(--swell-safe-bottom))] swell:z-[60] swell:flex swell:w-[min(22rem,calc(100%-2rem-var(--swell-safe-left)-var(--swell-safe-right)))] swell:flex-col swell:gap-3",
         className,
       )}
     >

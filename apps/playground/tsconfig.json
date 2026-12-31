@@ -2,7 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["vite/client"],
-    "paths": { "@swell/ui": ["../../packages/ui/src/index.ts"] }
+    "paths": {
+      "@swell/ui/*": ["../../packages/ui/src/*"],
+      "@swell/ui": ["../../packages/ui/src/index.ts"]
+    }
   },
   "include": ["src", "tests", "vite.config.ts"]
 }

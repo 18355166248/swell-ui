@@ -2,6 +2,7 @@ export const pages = [
   { id: "site", label: "组合预览", short: "预览" },
   { id: "gallery", label: "组件库", short: "组件" },
   { id: "button-materials", label: "按钮材质", short: "材质" },
+  { id: "mobile", label: "移动端", short: "移动" },
   { id: "lab", label: "动效实验室", short: "动效" },
 ] as const;
 export const categories = [

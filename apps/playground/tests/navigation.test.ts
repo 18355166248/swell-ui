@@ -13,6 +13,7 @@ describe("一级导航与原入口", () => {
     ["#site/kyoto", "site", "kyoto"],
     ["#gallery", "gallery", ""],
     ["#button-materials", "button-materials", ""],
+    ["#mobile", "mobile", ""],
     ["#lab", "lab", ""],
     ["#%zz", "site", ""],
   ])("%s 指向 %s", (hash, id, detail) => {
@@ -66,6 +67,7 @@ describe("切换和返回时的定位优先级", () => {
       ["#site", "#site/board", null],
       ["#button-materials", "#button-materials/glass", null],
       ["#gallery/forms", "#gallery/feedback", 0],
+      ["#mobile", "#lab", 745],
       ["#lab", "#gallery/forms", 745],
     ] as const)
       expect(

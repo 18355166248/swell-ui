@@ -1,0 +1,264 @@
+// 在生产预览入口运行，保留部署子路径。Ego 注入 page，调用方式见 activation.ego.mjs。
+const assert = (await import("node:assert/strict")).default;
+const phone = ".mobile-phone";
+const sheet = ".mobile-phone [role=dialog]";
+const handle = 'button[aria-label="调整面板高度"]';
+const click = async (selector) => {
+  await page.snapshot({ scope: "full_page" });
+  await page.click(selector);
+};
+const noPanel = () =>
+  page.waitForFunction(
+    () => !document.querySelector(".mobile-phone [role=dialog]"),
+  );
+async function heightIs(ratio) {
+  await page.waitForFunction(
+    (ratio) => {
+      const panel = document.querySelector(".mobile-phone [role=dialog]");
+      if (!panel) return false;
+      const r = panel.getBoundingClientRect();
+      const frame = document
+        .querySelector(".mobile-phone")
+        .getBoundingClientRect();
+      return (
+        Math.abs(r.height - frame.height * ratio) < 1 &&
+        Math.abs(r.bottom - frame.bottom) < 1
+      );
+    },
+    ratio,
+    { timeout: 4000 },
+  );
+}
+async function swipe(selector, dx, dy) {
+  await page.snapshot();
+  const [x, y] = await page.evaluate((selector) => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  }, selector);
+  for (let i = 0; i <= 6; i++) {
+    await page.cdp("Input.dispatchTouchEvent", {
+      type: i ? "touchMove" : "touchStart",
+      touchPoints: [{ x: x + (dx * i) / 6, y: y + (dy * i) / 6 }],
+    });
+  }
+  await page.cdp("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+}
+try {
+  await page.cdp("egoAutomated.disable");
+  await page.cdp("Runtime.enable");
+  await page.cdp("Log.enable");
+  await page.events();
+  const url = new URL(await page.url());
+  url.hash = "mobile";
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1280,
+    height: 1100,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await page.goto(url.href);
+  await page.reload();
+  await page.waitForSelector(phone);
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const node = document.querySelector(".mobile-phone");
+      return [node.clientWidth, node.clientHeight];
+    }),
+    [375, 812],
+  );
+  // 将现有 Dock 限制在窄容器里，检查聚焦末项会横向滚动，提示不被裁剪。
+  await page.evaluate(() => {
+    document.querySelector(".site-dock").style.width = "198px";
+  });
+  try {
+    await page.snapshot();
+    await page.focus(".site-dock button:first-child");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => {
+      const track = document.querySelector(".site-dock .sw-dock-scroll");
+      const last = track.lastElementChild;
+      return (
+        last === document.activeElement &&
+        track.scrollLeft > 0 &&
+        last.getBoundingClientRect().right <=
+          track.getBoundingClientRect().right
+      );
+    });
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const track = document.querySelector(".site-dock .sw-dock-scroll");
+        return [
+          track.lastElementChild.offsetWidth,
+          getComputedStyle(track).scrollbarWidth,
+          getComputedStyle(track).scrollBehavior,
+        ];
+      }),
+      [44, "none", "smooth"],
+    );
+    await page.waitForSelector('[role="tooltip"]');
+    assert.equal(
+      await page.evaluate(() =>
+        document
+          .querySelector(".site-dock")
+          .contains(document.querySelector('[role="tooltip"]')),
+      ),
+      false,
+    );
+  } finally {
+    await page.evaluate(() =>
+      document.querySelector(".site-dock").style.removeProperty("width"),
+    );
+  }
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 375,
+    height: 812,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await page.cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  });
+  await page.reload();
+  await page.waitForSelector(phone);
+  const layout = await page.evaluate(() => {
+    const header = document.querySelector("header nav");
+    const box = document.querySelector(".mobile-targets [role=checkbox]");
+    return [
+      document.documentElement.scrollWidth <= innerWidth,
+      header.scrollWidth <= header.clientWidth,
+      matchMedia("(pointer: coarse)").matches,
+      getComputedStyle(box, "::before").width,
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--swell-touch-target")
+        .trim(),
+    ];
+  });
+  console.log("375px 触控布局", layout);
+  assert.deepEqual(layout, [true, true, true, "44px", "44px"]);
+  // 用非零 inset 检验内嵌 WebView 可覆盖的底部安全区。
+  assert.equal(
+    await page.evaluate(() => {
+      const frame = document.querySelector(".mobile-phone");
+      const tabs = frame.querySelector("nav");
+      const original = parseFloat(getComputedStyle(tabs).paddingBottom);
+      frame.style.setProperty("--swell-safe-bottom", "24px");
+      const delta = parseFloat(getComputedStyle(tabs).paddingBottom) - original;
+      frame.style.removeProperty("--swell-safe-bottom");
+      return delta;
+    }),
+    24,
+  );
+  const before = await page.evaluate(
+    () => document.documentElement.dataset.theme,
+  );
+  await click(".mobile-settings .sw-button");
+  await page.waitForFunction(
+    (old) => document.documentElement.dataset.theme !== old,
+    before,
+  );
+  await click(".mobile-surfaces button:nth-child(2)");
+  await page.waitForSelector(".mobile-phone nav[data-surface=frosted]");
+  await click(".mobile-phone nav button:last-child");
+  await page.waitForSelector(
+    ".mobile-phone nav button:last-child[aria-current=page]",
+  );
+  await click(".mobile-list button:first-child");
+  await heightIs(0.45);
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(
+    await page.evaluate(
+      () => document.activeElement.closest("[role=dialog]") !== null,
+    ),
+    true,
+  );
+  await page.keyboard.press("Tab");
+  await click(".mobile-phone > div[data-state=open]:not([role])");
+  await noPanel();
+  await page.waitForFunction(
+    () =>
+      document.activeElement ===
+      document.querySelector(".mobile-list button:first-child"),
+  );
+  await click(".mobile-list button:first-child");
+  await heightIs(0.45);
+  await swipe(handle, 0, -165);
+  await heightIs(0.85);
+  await page.keyboard.press("ArrowDown");
+  await heightIs(0.45);
+  await swipe(handle, 0, 115);
+  await noPanel();
+  await click(".mobile-list button:nth-child(2)");
+  await page.waitForSelector(sheet);
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [...document.querySelectorAll(".mobile-phone [role=dialog] button")].map(
+        (b) => [b.disabled, b.offsetHeight >= 44],
+      ),
+    ),
+    [
+      [false, true],
+      [true, true],
+      [false, true],
+      [false, true],
+    ],
+  );
+  await page.keyboard.press("Escape");
+  await noPanel();
+  await click(".mobile-list button:nth-child(2)");
+  await click('role:button[name="加入收藏"]');
+  await noPanel();
+  await page.waitForSelector(".mobile-toast .sw-toast");
+  await swipe(".mobile-toast .sw-toast", -110, 0);
+  await page.waitForFunction(
+    () => !document.querySelector(".mobile-toast .sw-toast"),
+  );
+  await click(".mobile-settings [role=switch]");
+  await click(".mobile-settings .sw-button");
+  await page.waitForFunction(
+    (old) => document.documentElement.dataset.theme === old,
+    before,
+  );
+  await click(".mobile-surfaces button:last-child");
+  await click(".mobile-list button:first-child");
+  await heightIs(0.45);
+  assert.equal(
+    await page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector(".mobile-phone [role=dialog]"))
+          .transitionDuration,
+    ),
+    "0s",
+  );
+  await click(handle);
+  await heightIs(0.85);
+  await page.keyboard.press("Escape");
+  await noPanel();
+  await click(".mobile-list button:last-child");
+  await page.waitForSelector(".mobile-toast .sw-toast");
+  await swipe(".mobile-toast .sw-toast", 110, 0);
+  await page.waitForFunction(
+    () => !document.querySelector(".mobile-toast .sw-toast"),
+  );
+  await click('header a[aria-label="组件库"]');
+  await page.waitForSelector('.site[data-page="gallery"]');
+  await click('header a[aria-label="移动端"]');
+  await page.waitForSelector(phone);
+  const errors = (await page.events()).filter(
+    ({ method, params }) =>
+      method === "Runtime.exceptionThrown" ||
+      (method === "Runtime.consoleAPICalled" && params.type === "error") ||
+      (method === "Log.entryAdded" && params.entry.level === "error"),
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    "移动端预览、浅深色、材质、两档拖拽、关闭、Tab、通知双向滑动、减弱动效及导航通过，控制台错误 0",
+  );
+} finally {
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.clearDeviceMetricsOverride");
+  await page.cdp("Emulation.setEmulatedMedia", { features: [] });
+}

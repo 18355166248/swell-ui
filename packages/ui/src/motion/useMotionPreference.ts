@@ -1,4 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
+
+export const MotionPreference = createContext<"user" | "always" | "never">(
+  "user",
+);
 
 // Motion 的 useReducedMotion 只读挂载时的偏好，长驻组件也要响应系统设置切换。
 const query = "(prefers-reduced-motion: reduce)";
@@ -9,9 +13,11 @@ function subscribe(notify: () => void) {
 }
 
 export function useMotionPreference() {
-  return useSyncExternalStore(
+  const preference = useContext(MotionPreference);
+  const system = useSyncExternalStore(
     subscribe,
     () => window.matchMedia?.(query).matches ?? false,
     () => false,
   );
+  return preference === "user" ? system : preference === "always";
 }

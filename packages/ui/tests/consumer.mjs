@@ -64,7 +64,10 @@ try {
     MorphingDialog, MorphingDialogTrigger, MorphingDialogContainer, MorphingDialogContent, MorphingDialogTitle,
     MorphingDialogDescription, MorphingDialogClose, TextScramble, LayoutTextFlip,
     NumberCounter, ShimmerButton, SpotlightCard, SwellMotionProvider, Switch, press, spring
-  } from "@swell/ui";`;
+  } from "@swell/ui";
+  import { BottomSheet, ActionSheet, MobileTabBar, useToast as mobileToast } from "@swell/ui/mobile";
+  import { Menu, ContextMenu as DesktopMenu, FloatingDock as DesktopDock, ButtonGroup as DesktopGroup } from "@swell/ui/desktop";
+  import { Textarea as AdminTextarea, Select as AdminSelect, ToastProvider as AdminToastProvider } from "@swell/ui/admin";`;
   execFileSync(process.execPath, ["--input-type=module", "--eval", imports], {
     cwd: host,
     stdio: "inherit",
@@ -82,6 +85,10 @@ try {
       MorphingDialogTitleProps, MorphingDialogDescriptionProps, MorphingDialogCloseProps, TiltCard3DProps,
       TiltCard3DItemProps, AnimatedBeamProps, TracingBeamProps, BackgroundBeamsProps, TextScrambleProps, LayoutTextFlipProps
     } from "@swell/ui";
+    import type { BottomSheetProps, ActionSheetGroup, MobileTabBarItem } from "@swell/ui/mobile";
+    const sheet: BottomSheetProps = { title: "详情", snapPoints: [0.45, 0.85], onOpenChange: open => !open };
+    const groups: ActionSheetGroup[] = [{items:[{label:"删除",destructive:true, onSelect: () => {}}]}];
+    const tabs: MobileTabBarItem[] = [{value:"notes",label:"笔记",icon:<svg/>,badge:3}];
     const beamRoot = createRef<HTMLDivElement>();
     const items: FloatingDockItem[] = [{ label: "打开", icon: <svg />, onClick: () => {} }];
     const states: DynamicIslandState<"idle" | "play">[] = [{ value: "idle", content: "待机", size: "sm" }];
@@ -125,6 +132,11 @@ try {
     }
     export const app = (
       <SwellMotionProvider>
+        <BottomSheet {...sheet} surface="glass">内容</BottomSheet>
+        <ActionSheet title="操作" groups={groups} />
+        <MobileTabBar items={tabs} value="notes" onValueChange={value=>value.toUpperCase()} />
+        <DesktopGroup aria-label="桌面操作"><Menu/><DesktopMenu/><DesktopDock items={items}/></DesktopGroup>
+        <AdminToastProvider><AdminTextarea/><AdminSelect options={[]}/></AdminToastProvider>
         <Card layout="position" transition={{ duration: 0.1, ease: "easeOut" }}
           onTap={(event, info) => { event.preventDefault(); info.point.x.toFixed(); }}>
           <Button layout transition={{ ease: [0.22, 1, 0.36, 1] as const }}>预览</Button>
@@ -297,6 +309,14 @@ try {
     console.log(moduleResolution + " 严格消费检查通过");
   }
 
+  for (const file of readdirSync(join(ui, "dist"), { recursive: true })) {
+    if (file.endsWith(".d.ts"))
+      assert.doesNotMatch(
+        readFileSync(join(ui, "dist", file), "utf8"),
+        /HTMLMotionProps/,
+        file,
+      );
+  }
   const css = readFileSync(
     join(ui, pkg.exports["./styles.css"].default),
     "utf8",
@@ -327,6 +347,9 @@ try {
     ".sw-inline-feedback",
     ".sw-shiny-text",
     ".sw-countdown",
+    "--swell-touch-target",
+    "--swell-safe-bottom",
+    ".sw-dock-scroll",
     ".sw-progress-shine",
     ".sw-pending",
     ".sw-spotlight",

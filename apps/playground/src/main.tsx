@@ -14,6 +14,7 @@ import "./style.css";
 import { initial, SpringLab } from "./SpringLab.js";
 import { SitePreview } from "./site/SitePreview.js";
 import { Wave } from "./site/Wave.js";
+import { MobilePreview } from "./MobilePreview.js";
 import { Hero } from "./Hero.js";
 import { Gallery } from "./Gallery.js";
 import { Interactions } from "./Interactions.js";
@@ -202,6 +203,9 @@ function App() {
                   material={active}
                   onMaterial={changeMaterial}
                 />
+              )}
+              {page.id === "mobile" && (
+                <MobilePreview dark={dark} toggleTheme={toggleTheme} />
               )}
               {page.id === "lab" && (
                 <section className="lab-page">

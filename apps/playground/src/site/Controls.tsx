@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Moon,
   SlidersHorizontal,
+  Smartphone,
   Sun,
   Waves,
 } from "lucide-react";
@@ -113,6 +114,7 @@ const icons = {
   gallery: Boxes,
   "button-materials": SlidersHorizontal,
   lab: AudioLines,
+  mobile: Smartphone,
 };
 
 export function SiteDock({

@@ -13,7 +13,7 @@ pnpm dev
 
 打开终端打印的地址，默认是 http://localhost:5173/ 。首页的波形使用模拟采样。向下滚动可操作笔记工作台与项目看板、展开组件展台并复制当前材质的 JSX 片段，最后可查看跨端复用示意图。
 
-顶部导航和底部 Dock 均可进入组合预览、组件库（`/#gallery`）、按钮材质（`/#button-materials`）与动效实验室（`/#lab`）。Dock 的图层按钮依次切换四种材质。选择在当前标签页内同步，独立的玻璃对照示例保留自己的开关。动效实验室可调节刚度、阻尼和质量，点击「播放」对比当前弹簧与默认预设。
+顶部导航和底部 Dock 均可进入组合预览、组件库（`/#gallery`）、按钮材质（`/#button-materials`）、移动端（`/#mobile`）与动效实验室（`/#lab`）。Dock 的图层按钮依次切换四种材质。选择在当前标签页内同步，独立的玻璃对照示例保留自己的开关。动效实验室可调节刚度、阻尼和质量，点击「播放」对比当前弹簧与默认预设。
 
 ## 接入
 
@@ -40,6 +40,38 @@ export function App() {
 - `SwellMotionProvider` 跟随系统减少动态效果设置。可单独导入 `press`、`spring`、`easeOut` 与 `cn`。
 - `Button` 和 `Card` 支持原生元素的 ref、常用属性和事件。共用的 `SwellMotionProps` 包含 `initial`、`animate`、`exit`、`whileHover`、`whileTap`、`layout`、`onTap` 和 `transition`。`transition.ease` 可传 `"easeOut"` 等标准缓动名或四个数字组成的贝塞尔曲线参数。
 - 内部 Tailwind 工具类使用 `swell:` 前缀。宿主通过 `className` 传入自己的工具类即可覆盖默认布局。
+
+## 分端入口与触控
+
+根入口继续提供原有组件。桌面菜单、浮层和 Dock 可从 `@swell/ui/desktop` 导入，表单、卡片、计数器与通知可从 `@swell/ui/admin` 导入。各入口共用 `@swell/ui/styles.css`，宿主只需加载一次。
+
+```tsx
+import { ActionSheet, BottomSheet, MobileTabBar } from "@swell/ui/mobile";
+
+<BottomSheet
+  title="详情"
+  trigger={<button>查看</button>}
+  snapPoints={[0.45, 0.85]}
+>
+  上下拖动把手，或按方向键切换高度。
+</BottomSheet>;
+
+<ActionSheet
+  title="更多操作"
+  trigger={<button>操作</button>}
+  groups={[{ items: [{ label: "收藏", onSelect: save }] }]}
+/>;
+
+<MobileTabBar
+  value={tab}
+  onValueChange={setTab}
+  items={[{ value: "inbox", label: "消息", icon: <Inbox />, badge: 2 }]}
+/>;
+```
+
+两个面板都支持 `open`、`defaultOpen`、`onOpenChange`、`disableExitAnimation` 和 `container`。BottomSheet 从最低档打开，拖至最低档下方超过 `dismissThreshold`（默认 80 px）时关闭。面板与导航支持 `surface`，导航的位置由宿主布局决定。需要主动减弱动效时使用 `<SwellMotionProvider reducedMotion="always">`，默认跟随系统。
+
+粗指针设备默认使用 44 px 触控热区。全屏 WebView 请在 viewport 中配置 `viewport-fit=cover`，并按需覆盖 `--swell-safe-top`、`--swell-safe-right`、`--swell-safe-bottom`、`--swell-safe-left`。通知支持横向滑动关闭。
 
 ## 笔记界面与保活路由
 

@@ -54,6 +54,8 @@ html:has(.site) {
 .site-dock {
   position: fixed;
   z-index: 14;
+  width: max-content;
+  max-width: calc(100% - 16px);
   bottom: calc(18px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
@@ -72,11 +74,11 @@ html:has(.site) {
   color: var(--accent);
   background: var(--wash);
 }
-.site-dock button:nth-child(5) {
+.site-dock button:nth-last-child(2) {
   margin-left: 10px;
   position: relative;
 }
-.site-dock button:nth-child(5)::before {
+.site-dock button:nth-last-child(2)::before {
   content: "";
   position: absolute;
   left: -8px;

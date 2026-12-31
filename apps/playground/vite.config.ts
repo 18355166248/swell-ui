@@ -13,6 +13,15 @@ export default defineConfig(({ command }) => ({
               "../../packages/ui/src/tokens/theme.css",
               import.meta.url,
             ).pathname,
+            ...Object.fromEntries(
+              ["mobile", "desktop", "admin"].map((name) => [
+                "@swell/ui/" + name,
+                new URL(
+                  "../../packages/ui/src/" + name + ".ts",
+                  import.meta.url,
+                ).pathname,
+              ]),
+            ),
             "@swell/ui": new URL(
               "../../packages/ui/src/index.ts",
               import.meta.url,

@@ -98,14 +98,28 @@ try {
       }),
       [44, "none", "smooth"],
     );
-    await page.waitForSelector('[role="tooltip"]');
-    assert.equal(
-      await page.evaluate(() =>
-        document
-          .querySelector(".site-dock")
-          .contains(document.querySelector('[role="tooltip"]')),
-      ),
-      false,
+    // 只接受当前焦点按钮关联的提示，排除仍在退场的前一项。
+    await page.waitForFunction(
+      () => {
+        const last = document.querySelector(
+          ".site-dock .sw-dock-scroll",
+        ).lastElementChild;
+        const tip = document.getElementById(
+          last.getAttribute("aria-describedby"),
+        );
+        return (
+          document.activeElement === last &&
+          tip?.getAttribute("role") === "tooltip" &&
+          tip.textContent === last.getAttribute("aria-label") &&
+          !tip.closest("[inert],.site-dock")
+        );
+      },
+      undefined,
+      { timeout: 4000 },
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => !document.activeElement.hasAttribute("aria-describedby"),
     );
   } finally {
     await page.evaluate(() =>
@@ -152,6 +166,28 @@ try {
     }),
     24,
   );
+  // 复制同一套生产样式，在 375px 下验证八个导航项不会被压缩。
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const tabs = document.querySelector(".mobile-phone nav").cloneNode(true);
+      while (tabs.childElementCount < 8)
+        tabs.append(tabs.lastElementChild.cloneNode(true));
+      tabs.style.cssText = "position:fixed;top:0;width:375px;visibility:hidden";
+      document.body.append(tabs);
+      try {
+        return [
+          tabs.scrollWidth > tabs.clientWidth,
+          [...tabs.children].every(
+            (item) => item.offsetWidth >= 44 && item.offsetHeight >= 44,
+          ),
+          getComputedStyle(tabs).scrollBehavior,
+        ];
+      } finally {
+        tabs.remove();
+      }
+    }),
+    [true, true, "smooth"],
+  );
   const before = await page.evaluate(
     () => document.documentElement.dataset.theme,
   );
@@ -166,8 +202,16 @@ try {
   await page.waitForSelector(
     ".mobile-phone nav button:last-child[aria-current=page]",
   );
+  await click(".mobile-list button:last-child");
+  await page.waitForSelector(".mobile-toast .sw-toast");
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
+  assert.equal(
+    await page.evaluate(
+      () => !!document.querySelector(".mobile-toast .sw-toast"),
+    ),
+    false,
+  );
   await page.keyboard.press("Shift+Tab");
   assert.equal(
     await page.evaluate(
@@ -187,12 +231,61 @@ try {
   await heightIs(0.45);
   await swipe(handle, 0, -165);
   await heightIs(0.85);
-  await page.keyboard.press("ArrowDown");
+  // 固定在真实 CSS 回落动画的中间帧，再用触摸事件打断，避免依赖机器执行速度。
+  const remaining = await page.evaluate(async () => {
+    const panel = document.querySelector(".mobile-phone [role=dialog]");
+    panel.querySelector("button").click();
+    await new Promise(requestAnimationFrame);
+    const animation = panel
+      .getAnimations()
+      .find((item) => item.transitionProperty === "height");
+    if (!animation) throw Error("未开始切档过渡");
+    animation.pause();
+    animation.currentTime = animation.effect.getTiming().duration * 0.2;
+    return (
+      panel.getBoundingClientRect().height -
+      document.querySelector(".mobile-phone").clientHeight * 0.45
+    );
+  });
+  assert.ok(remaining > 95);
+  await swipe(handle, 0, 95);
   await heightIs(0.45);
   await swipe(handle, 0, 115);
   await noPanel();
+  await click(".mobile-list button:last-child");
+  await page.waitForSelector(".mobile-toast .sw-toast");
   await click(".mobile-list button:nth-child(2)");
   await page.waitForSelector(sheet);
+  await page.waitForFunction(() => {
+    const panel = document.querySelector(".mobile-phone [role=dialog]");
+    const frame = document.querySelector(".mobile-phone");
+    return (
+      Math.abs(
+        panel.getBoundingClientRect().bottom -
+          frame.getBoundingClientRect().bottom,
+      ) < 1
+    );
+  });
+  assert.equal(
+    await page.evaluate(() => {
+      const buttons = [
+        ...document.querySelectorAll(".mobile-phone [role=dialog] button"),
+      ];
+      return (
+        !document.querySelector(".mobile-toast .sw-toast") &&
+        buttons.every((button) => {
+          const rect = button.getBoundingClientRect();
+          return button.contains(
+            document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2,
+            ),
+          );
+        })
+      );
+    }),
+    true,
+  );
   assert.deepEqual(
     await page.evaluate(() =>
       [...document.querySelectorAll(".mobile-phone [role=dialog] button")].map(
@@ -208,10 +301,20 @@ try {
   );
   await page.keyboard.press("Escape");
   await noPanel();
+  await click(".mobile-list button:last-child");
+  await page.waitForSelector(".mobile-toast .sw-toast");
   await click(".mobile-list button:nth-child(2)");
   await click('role:button[name="加入收藏"]');
   await noPanel();
   await page.waitForSelector(".mobile-toast .sw-toast");
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [...document.querySelectorAll(".mobile-toast [role=status]")].map(
+        (node) => node.textContent,
+      ),
+    ),
+    ["手记已收藏"],
+  );
   await swipe(".mobile-toast .sw-toast", -110, 0);
   await page.waitForFunction(
     () => !document.querySelector(".mobile-toast .sw-toast"),

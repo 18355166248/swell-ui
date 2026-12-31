@@ -36,7 +36,8 @@ export function MobileTabBar<T extends string>({
         aria-label={label}
         data-surface={surface}
         className={cn(
-          "sw-box sw-mobile-tabs swell:flex swell:items-stretch swell:gap-1 swell:border-t swell:border-sw-line swell:bg-sw-surface swell:p-2 swell:text-sw-muted",
+          "sw-box sw-mobile-tabs swell:flex swell:overflow-x-auto swell:overscroll-x-contain swell:items-stretch swell:gap-1 swell:border-t swell:border-sw-line swell:bg-sw-surface swell:p-2 swell:text-sw-muted",
+          !reduced && "swell:scroll-smooth",
           surfaceClass(surface),
           className,
         )}
@@ -51,7 +52,7 @@ export function MobileTabBar<T extends string>({
               onClick={() => onValueChange(item.value)}
               whileTap={reduced ? undefined : { scale: 0.94 }}
               transition={spring}
-              className="sw-control swell:relative swell:flex swell:min-h-[44px] swell:min-w-0 swell:flex-1 swell:flex-col swell:items-center swell:justify-center swell:gap-1 swell:rounded-xl swell:py-1.5 swell:aria-[current=page]:text-sw-accent"
+              className="sw-control swell:relative swell:flex swell:min-h-[44px] swell:min-w-[44px] swell:flex-1 swell:flex-col swell:items-center swell:justify-center swell:gap-1 swell:rounded-xl swell:py-1.5 swell:aria-[current=page]:text-sw-accent"
             >
               {selected && (
                 <motion.span

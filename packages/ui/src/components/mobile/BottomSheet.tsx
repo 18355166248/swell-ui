@@ -7,9 +7,9 @@ import {
 } from "react";
 import { useMotionPreference } from "../../motion/useMotionPreference.js";
 import { cn } from "../../utils/cn.js";
+import { DialogPanel } from "../DialogPanel.js";
 import {
   Drawer,
-  DrawerContent,
   DrawerTitle,
   DrawerTrigger,
   type DrawerContentProps,
@@ -62,6 +62,7 @@ export function BottomSheet({
   const [height, setHeight] = useState<number>();
   const point = points[Math.min(index, points.length - 1)];
   const panel = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     id: number;
     y: number;
@@ -87,7 +88,8 @@ export function BottomSheet({
   return (
     <Drawer open={visible} onOpenChange={change}>
       {trigger && <DrawerTrigger asChild>{trigger}</DrawerTrigger>}
-      <DrawerContent
+      <DialogPanel
+        overlayRef={overlay}
         {...panelProps}
         ref={panel}
         side="bottom"
@@ -107,15 +109,23 @@ export function BottomSheet({
           aria-label="调整面板高度"
           className="sw-control swell:grid swell:h-[44px] swell:shrink-0 swell:touch-none swell:cursor-grab swell:place-items-center swell:select-none swell:active:cursor-grabbing"
           onPointerDown={(event) => {
-            if (event.button !== 0 || drag.current || !panel.current) return;
+            if (
+              event.button !== 0 ||
+              drag.current ||
+              !panel.current ||
+              !overlay.current
+            )
+              return;
+            // 遮罩铺满面板的定位容器。切档过程中只用实时面板高度作为拖动起点。
+            const available = overlay.current.getBoundingClientRect().height;
             const start = panel.current.getBoundingClientRect().height;
             moved.current = false;
-            // 固定定位也可相对预览容器，按面板真实高度换算，不依赖 window.innerHeight。
+            setHeight(start);
             drag.current = {
               id: event.pointerId,
               y: event.clientY,
               start,
-              available: start / point,
+              available,
             };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
@@ -194,7 +204,7 @@ export function BottomSheet({
           <DrawerTitle className="swell:mb-3">{title}</DrawerTitle>
           {children}
         </div>
-      </DrawerContent>
+      </DialogPanel>
     </Drawer>
   );
 }

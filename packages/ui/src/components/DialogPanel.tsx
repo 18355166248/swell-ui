@@ -88,6 +88,7 @@ const sides = {
 };
 
 type PanelProps = DialogContentProps & {
+  overlayRef?: RefObject<HTMLDivElement | null>;
   sharedLayoutId?: string;
   side?: keyof typeof sides;
   primitive?: Pick<typeof RadixDialog, "Portal" | "Overlay" | "Content">;
@@ -116,6 +117,7 @@ function cancelButton(node: HTMLDivElement) {
 
 function PanelPortal({
   closeAutoFocus,
+  overlayRef,
   primitive: Primitive = RadixDialog,
   inPortal,
   surface = "default",
@@ -212,6 +214,7 @@ function PanelPortal({
   return (
     <Primitive.Portal forceMount container={container}>
       <Primitive.Overlay
+        ref={overlayRef}
         asChild
         style={present ? undefined : { pointerEvents: "none" }}
       >

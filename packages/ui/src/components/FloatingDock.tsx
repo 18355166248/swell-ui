@@ -5,7 +5,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { spring } from "../motion/presets.js";
 import { useMotionPreference as useReducedMotion } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
@@ -103,6 +103,21 @@ function DockButton({
   reduced: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  useLayoutEffect(() => {
+    const target = button.current;
+    const track = target?.parentElement;
+    if (!keyboardFocus || !target || !track) return;
+    // Radix 在 window 捕获滚动时关闭提示，仅为滚入可视区的键盘焦点恢复提示。
+    const showFocusedItem = () => {
+      const rect = target.getBoundingClientRect();
+      const bounds = track.getBoundingClientRect();
+      setOpen(rect.left >= bounds.left && rect.right <= bounds.right);
+    };
+    track.addEventListener("scroll", showFocusedItem);
+    return () => track.removeEventListener("scroll", showFocusedItem);
+  }, [keyboardFocus]);
   // 外层按钮保持原始命中区域，避免缩放改变测距原点和相邻项的位置。
   const weight = useTransform(cursor, (x) => {
     if (!button.current || !Number.isFinite(x)) return 0;
@@ -118,12 +133,17 @@ function DockButton({
   const scale = useTransform(proximity, (value) => 1 + 0.46 * value);
   const y = useTransform(proximity, (value) => -12 * value);
   return (
-    <Tooltip>
+    <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
         <button
           type="button"
           ref={button}
           aria-label={item.label}
+          onFocus={(event) =>
+            setKeyboardFocus(event.currentTarget.matches(":focus-visible"))
+          }
+          onBlur={() => setKeyboardFocus(false)}
+          onPointerDown={() => setKeyboardFocus(false)}
           onClick={item.onClick}
           className="sw-control swell:grid swell:size-11 swell:shrink-0 swell:place-items-center swell:rounded-xl swell:hover:bg-sw-soft"
         >
@@ -136,7 +156,10 @@ function DockButton({
           </motion.span>
         </button>
       </TooltipTrigger>
-      <TooltipContent sideOffset={reduced ? 7 : 20}>
+      <TooltipContent
+        sideOffset={reduced ? 7 : 20}
+        onEscapeKeyDown={() => setKeyboardFocus(false)}
+      >
         {item.label}
       </TooltipContent>
     </Tooltip>

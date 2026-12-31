@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowUpRight,
   BellRing,
@@ -60,10 +60,23 @@ function Phone({ surface }: { surface: Surface }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState<keyof typeof stories>("explore");
   const [compact, setCompact] = useState(false);
-  const [open, setOpen] = useState(false);
-  const { toast } = useToast();
+  const [panel, setPanel] = useState<"details" | "actions" | null>(null);
+  const { toast, dismiss } = useToast();
+  const notice = useRef<number | null>(null);
   const story = stories[tab];
-  const notify = (message: string) => toast({ message, variant: "success" });
+  function clearNotice() {
+    if (notice.current !== null) dismiss(notice.current);
+    notice.current = null;
+  }
+  function notify(message: string) {
+    clearNotice();
+    notice.current = toast({ message, variant: "success" });
+  }
+  function changePanel(next: typeof panel) {
+    // 只在打开时清掉旧提示，关闭时保留操作回调刚发出的通知。
+    if (next) clearNotice();
+    setPanel(next);
+  }
   return (
     <div className="mobile-phone" ref={setContainer}>
       <div className="mobile-scroll">
@@ -77,8 +90,8 @@ function Phone({ surface }: { surface: Surface }) {
         <div className="mobile-list">
           <BottomSheet
             surface={surface}
-            open={open}
-            onOpenChange={setOpen}
+            open={panel === "details"}
+            onOpenChange={(open) => changePanel(open ? "details" : null)}
             container={container}
             title={story.title}
             trigger={
@@ -92,11 +105,13 @@ function Phone({ surface }: { surface: Surface }) {
             <div className="mobile-article">
               <p>轻点或上下拖动把手切换 45% 和 85% 高度，下拉关闭。</p>
               <p>{story.description}</p>
-              <Button onClick={() => setOpen(false)}>完成阅读</Button>
+              <Button onClick={() => changePanel(null)}>完成阅读</Button>
               <img src={story.image} alt={story.title} />
             </div>
           </BottomSheet>
           <ActionSheet
+            open={panel === "actions"}
+            onOpenChange={(open) => changePanel(open ? "actions" : null)}
             surface={surface}
             container={container}
             title="管理手记"
@@ -171,7 +186,8 @@ function Phone({ surface }: { surface: Surface }) {
         value={tab}
         onValueChange={setTab}
       />
-      <Toaster className="mobile-toast" />
+      {/* 同步卸载通知容器，避免退场中的旧提示挡住操作项。 */}
+      {!panel && <Toaster className="mobile-toast" />}
     </div>
   );
 }

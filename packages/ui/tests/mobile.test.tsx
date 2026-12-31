@@ -50,6 +50,10 @@ it("BottomSheet 按可用高度吸附，取消不切档，下拉关闭后重新�
   vi.spyOn(panel, "getBoundingClientRect").mockImplementation(
     () => new DOMRect(0, 0, 375, parseFloat(panel.style.height) * 8),
   );
+  vi.spyOn(
+    panel.previousElementSibling!,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 0, 375, 800));
   const drag = pointerTarget(handle);
   expect(panel.style.height).toBe("45%");
   drag(0, -250, true);
@@ -65,6 +69,37 @@ it("BottomSheet 按可用高度吸附，取消不切档，下拉关闭后重新�
   expect(panel).not.toBeInTheDocument();
   fireEvent.click(trigger);
   expect(screen.getByRole("dialog").style.height).toBe("45%");
+});
+
+it("BottomSheet 从高档回落中再次下拉，按容器高度判断最低档和关闭阈值", () => {
+  const change = vi.fn();
+  render(
+    <BottomSheet
+      title="过渡中断"
+      defaultOpen
+      onOpenChange={change}
+      disableExitAnimation
+    />,
+  );
+  const panel = screen.getByRole("dialog");
+  const handle = screen.getByRole("button", { name: "调整面板高度" });
+  vi.spyOn(
+    panel.previousElementSibling!,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 0, 375, 800));
+  const drag = pointerTarget(handle);
+  fireEvent.keyDown(handle, { key: "ArrowUp" });
+  fireEvent.keyDown(handle, { key: "ArrowDown" });
+  // 目标 360px，过渡到 580px 时下拉 100px，松手时仍高于最低档。
+  vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 375, 580),
+  );
+  drag(0, 100);
+  expect(change).not.toHaveBeenCalled();
+  expect(panel).toBeInTheDocument();
+  expect(panel.style.height).toBe("45%");
+  drag(0, 310);
+  expect(change).toHaveBeenCalledWith(false);
 });
 
 it("BottomSheet 受控关闭、退场隔离和打断退场", () => {
@@ -159,6 +194,32 @@ it("MobileTabBar 导航、角标、受控选中与材质", () => {
   expect(a).not.toHaveAttribute("aria-current");
 });
 
+it("MobileTabBar 八项在 375px 容器中保留最小热区并可横向滚动", () => {
+  const items = Array.from({ length: 8 }, (_, i) => ({
+    value: String(i),
+    label: "页面" + i,
+    icon: "A",
+  }));
+  const tabs = (
+    <div style={{ width: 375 }}>
+      <MobileTabBar items={items} value="0" onValueChange={vi.fn()} />
+    </div>
+  );
+  const { rerender } = render(
+    <SwellMotionProvider>{tabs}</SwellMotionProvider>,
+  );
+  const nav = screen.getByRole("navigation");
+  expect(nav).toHaveClass("swell:overflow-x-auto", "swell:scroll-smooth");
+  const buttons = screen.getAllByRole("button");
+  expect(buttons).toHaveLength(8);
+  for (const button of buttons)
+    expect(button).toHaveClass("swell:min-w-[44px]", "swell:min-h-[44px]");
+  rerender(
+    <SwellMotionProvider reducedMotion="always">{tabs}</SwellMotionProvider>,
+  );
+  expect(nav).not.toHaveClass("swell:scroll-smooth");
+});
+
 function Notify() {
   const { toast } = useToast();
   return (
@@ -214,4 +275,39 @@ it("窄容器 Dock 保留按钮宽度，减弱动效时取消平滑滚动", () =
     <SwellMotionProvider reducedMotion="always">{dock}</SwellMotionProvider>,
   );
   expect(button.parentElement).not.toHaveClass("swell:scroll-smooth");
+});
+
+it("Dock 窄屏滚动后保留键盘焦点项的提示，Esc 关闭后不重新弹出", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  render(
+    <FloatingDock
+      items={[
+        { label: "探索", icon: "A" },
+        { label: "收件箱", icon: "B" },
+      ]}
+    />,
+  );
+  const [first, last] = screen.getAllByRole("button");
+  const track = last.parentElement!;
+  vi.spyOn(track, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 68, 44),
+  );
+  vi.spyOn(last, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(24, 0, 44, 44),
+  );
+  fireEvent.keyDown(first, { key: "ArrowLeft" });
+  await screen.findByRole("tooltip");
+  fireEvent.scroll(track);
+  expect(last).toHaveFocus();
+  expect(last).toHaveAccessibleDescription("收件箱");
+  fireEvent.keyDown(last, { key: "Escape" });
+  fireEvent.scroll(track);
+  expect(last).not.toHaveAttribute("aria-describedby");
 });

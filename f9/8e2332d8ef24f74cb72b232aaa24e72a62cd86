@@ -1,0 +1,26 @@
+apps/playground/src/site/showcase.css
+  s_4711c28c1ea76f::t_6842b49d81950b 144-146,150-151
+apps/playground/src/style.css
+  s_4711c28c1ea76f::t_6842b49d81950b 285-293,306,332,1045
+apps/playground/src/site/site.css
+  s_4711c28c1ea76f::t_6842b49d81950b 394-397
+  s_4711c28c1ea76f::t_8b72cfec066be9 398-399
+apps/playground/src/AdminPreview.css
+  s_4711c28c1ea76f::t_6842b49d81950b 88-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.1",
+  "base_commit_sha": "f98e2332d8ef24f74cb72b232aaa24e72a62cd86",
+  "prompts": {},
+  "sessions": {
+    "s_4711c28c1ea76f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ccb8-042b-7ae3-90c7-78ccdd5c5780",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lang.jiang <lang.jiang@ximalaya.com>"
+    }
+  }
+}

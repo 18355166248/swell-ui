@@ -55,10 +55,8 @@ it("命令跨组循环高亮，过滤关键字和文本并跳过禁用项与输�
   );
   const input = screen.getByRole("combobox");
   const save = screen.getByRole("option", { name: "保存" });
-  save.scrollIntoView = vi.fn();
   key(input, "ArrowDown");
   expect(input).toHaveAttribute("aria-activedescendant", save.id);
-  expect(save.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
   key(input, "ArrowUp");
   expect(save).toHaveAttribute("aria-selected", "false");
   key(input, "ArrowUp");
@@ -77,6 +75,97 @@ it("命令跨组循环高亮，过滤关键字和文本并跳过禁用项与输�
   key(input, "Enter");
   expect(select).toHaveBeenCalledTimes(1);
 });
+it("内嵌命令初始化不滚动宿主，方向键只滚动列表", () => {
+  const host = document.createElement("div");
+  host.scrollTop = 80;
+  document.body.append(host);
+  // jsdom 没有布局，模拟祖先容器被 scrollIntoView 连带滚动的行为。
+  const scroll = vi.fn(() => {
+    host.scrollTop = 1016;
+  });
+  const view = render(
+    <Command>
+      <CommandInput />
+      <CommandList>
+        <CommandGroup heading="文件">
+          {["first", "last"].map((value) => (
+            <CommandItem
+              key={value}
+              value={value}
+              ref={(node) => {
+                if (node) node.scrollIntoView = scroll;
+              }}
+            >
+              {value}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </Command>,
+    { container: host },
+  );
+  const list = screen.getByRole("listbox");
+  const [first, last] = screen.getAllByRole("option");
+  const input = screen.getByRole("combobox");
+  expect(scroll).not.toHaveBeenCalled();
+  expect(host.scrollTop).toBe(80);
+  expect(list.scrollTop).toBe(0);
+  input.focus();
+  Object.defineProperty(list, "clientHeight", { value: 100 });
+  vi.spyOn(list, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 900, 200, 100),
+  );
+  vi.spyOn(first, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 900 - list.scrollTop, 200, 25),
+  );
+  vi.spyOn(last, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 1050 - list.scrollTop, 200, 25),
+  );
+  key(input, "ArrowDown");
+  expect(list.scrollTop).toBe(75);
+  key(input, "ArrowUp");
+  expect(list.scrollTop).toBe(0);
+  expect(host.scrollTop).toBe(80);
+  expect(scroll).not.toHaveBeenCalled();
+  view.unmount();
+  host.remove();
+});
+
+it("命令退场时重开按清空后的列表选中首个可用项，Enter 不执行原命令", () => {
+  const select = vi.fn();
+  const view = (open: boolean) => (
+    <CommandDialog open={open}>
+      <CommandInput />
+      <CommandList>
+        <CommandItem value="disabled" disabled>
+          禁用
+        </CommandItem>
+        <CommandItem value="open" onSelect={select}>
+          打开
+        </CommandItem>
+        <CommandItem value="theme" onSelect={select}>
+          切换主题
+        </CommandItem>
+      </CommandList>
+    </CommandDialog>
+  );
+  const { rerender } = render(view(true));
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "theme" } });
+  expect(screen.getByRole("option", { selected: true })).toHaveTextContent(
+    "切换主题",
+  );
+  rerender(view(false));
+  rerender(view(true));
+  expect(screen.getByRole("combobox")).toBe(input);
+  expect(input).toHaveValue("");
+  expect(screen.getByRole("option", { selected: true })).toHaveTextContent(
+    "打开",
+  );
+  key(input, "Enter");
+  expect(select).toHaveBeenCalledExactlyOnceWith("open");
+});
+
 it.each(["ctrlKey", "metaKey"])(
   "命令弹窗支持 %s、减弱动效与焦点回归，可禁用快捷键",
   async (modifier) => {
@@ -241,6 +330,37 @@ it("工具栏只有一个 Tab 入口，跨分组跳过禁用按钮，动态禁�
   expect([edit.tabIndex, save.tabIndex, close.tabIndex]).toEqual([-1, -1, 0]);
   rerender(view(true));
   expect(edit.tabIndex).toBe(0);
+  expect(edit).toHaveFocus();
+});
+it("聚焦按钮被禁用后可继续用方向键，正常离开工具栏后不抢焦点", () => {
+  const view = (disabled: boolean) => (
+    <>
+      <Toolbar>
+        <ToolbarButton disabled={disabled}>缩小</ToolbarButton>
+        <ToolbarButton>放大</ToolbarButton>
+        <ToolbarButton>行号</ToolbarButton>
+      </Toolbar>
+      <button>外部</button>
+    </>
+  );
+  const { rerender } = render(view(false));
+  const [minus, plus, numbers, outside] = screen.getAllByRole("button");
+  minus.focus();
+  rerender(view(true));
+  expect(plus).toHaveFocus();
+  expect(plus.tabIndex).toBe(0);
+  key(document.activeElement!, "ArrowRight");
+  expect(numbers).toHaveFocus();
+  rerender(view(false));
+  minus.focus();
+  outside.focus();
+  rerender(view(true));
+  expect(outside).toHaveFocus();
+  rerender(view(false));
+  minus.focus();
+  minus.blur();
+  rerender(view(true));
+  expect(document.body).toHaveFocus();
 });
 it("滚动区保留原视口和滚动回调，支持横向与双向切换", () => {
   vi.stubGlobal(

@@ -9,29 +9,39 @@ function buttons(root: HTMLDivElement) {
     root.querySelectorAll<HTMLButtonElement>("button[data-toolbar-button]"),
   ).filter((button) => button.closest('[role="toolbar"]') === root);
 }
-function sync(root: HTMLDivElement, target?: EventTarget) {
+function sync(root: HTMLDivElement, focused: HTMLButtonElement | null) {
   const items = buttons(root);
   const enabled = items.filter((button) => !button.disabled);
   const stop =
-    enabled.find((button) => button === target) ??
+    enabled.find((button) => button === focused) ??
     enabled.find((button) => button.tabIndex === 0) ??
     enabled[0];
+  const doc = root.ownerDocument;
+  // 原生禁用可能已把焦点移到 body。仅接管本次失效的焦点，正常离开时不抢焦点。
+  const transfer =
+    focused?.disabled &&
+    focused.tabIndex === 0 &&
+    items.includes(focused) &&
+    (doc.activeElement === focused || doc.activeElement === doc.body);
   for (const item of items) item.tabIndex = item === stop ? 0 : -1;
+  if (transfer) stop?.focus({ preventScroll: true });
 }
 export function Toolbar({
   surface = "default",
   className,
   ref,
   onFocus,
+  onBlur,
   onKeyDown,
   ...props
 }: ToolbarProps) {
   const root = useRef<HTMLDivElement>(null);
+  const focused = useRef<HTMLButtonElement | null>(null);
   const composed = useComposedRefs(root, ref);
-  useLayoutEffect(() => sync(root.current!));
+  useLayoutEffect(() => sync(root.current!, focused.current));
   useLayoutEffect(() => {
     const node = root.current!;
-    const observer = new MutationObserver(() => sync(node));
+    const observer = new MutationObserver(() => sync(node, focused.current));
     observer.observe(node, {
       subtree: true,
       childList: true,
@@ -52,8 +62,15 @@ export function Toolbar({
         className,
       )}
       onFocus={(event) => {
+        focused.current =
+          event.target instanceof HTMLButtonElement ? event.target : null;
+        sync(event.currentTarget, focused.current);
         onFocus?.(event);
-        sync(event.currentTarget, event.target);
+      }}
+      onBlur={(event) => {
+        if (!focused.current?.disabled || event.relatedTarget)
+          focused.current = null;
+        onBlur?.(event);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);

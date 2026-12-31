@@ -93,6 +93,22 @@ try {
       getComputedStyle(document.querySelector(".desktop-editor code"))
         .fontSize === "14px",
   );
+  // 触达字号边界的按钮会被禁用，焦点应转到仍可操作的按钮。
+  const focused = () =>
+    page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+  for (let i = 0; i < 4; i++) await press("Enter");
+  await page.waitForSelector('button[aria-label="放大字号"]:disabled');
+  assert.equal(await focused(), "缩小字号");
+  await press("ArrowRight");
+  assert.equal(await focused(), "显示行号");
+  await press("ArrowLeft");
+  for (let i = 0; i < 7; i++) await press("Enter");
+  await page.waitForSelector('button[aria-label="缩小字号"]:disabled');
+  assert.equal(await focused(), "放大字号");
+  await press("ArrowRight");
+  assert.equal(await focused(), "显示行号");
+  await press("ArrowLeft");
+  for (let i = 0; i < 3; i++) await press("Enter");
   await press("ArrowRight");
   await press(" ");
   await page.waitForSelector(".desktop-editor [data-numbers=false]");
@@ -143,6 +159,40 @@ try {
   );
   const theme = await page.evaluate(
     () => document.documentElement.dataset.theme,
+  );
+  await press("Meta+k");
+  await page.waitForSelector(input + ":focus");
+  await page.snapshot();
+  await page.fill(input, "theme");
+  await page.waitForSelector(
+    '[data-command-item^="theme"][aria-selected=true]',
+  );
+  await press("Escape");
+  await press("Control+k");
+  await page.waitForSelector(input + ":focus");
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const field = document.querySelector("[role=combobox]");
+      const first = document.querySelector(
+        "[role=option]:not([hidden])[aria-disabled=false]",
+      );
+      return [
+        field.value,
+        first.dataset.commandItem.split(" ")[0],
+        first.getAttribute("aria-selected"),
+        field.getAttribute("aria-activedescendant") === first.id,
+      ];
+    }),
+    ["", "Controls.tsx", "true", true],
+  );
+  await press("Enter");
+  await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
+  assert.deepEqual(
+    await page.evaluate(() => [
+      document.querySelector(".desktop-editor strong").textContent,
+      document.documentElement.dataset.theme,
+    ]),
+    ["Controls.tsx", theme],
   );
   await press("Meta+k");
   await page.waitForSelector(input + ":focus");

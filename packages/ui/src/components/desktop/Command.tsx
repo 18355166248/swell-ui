@@ -45,23 +45,17 @@ export function Command({
   const present = useIsPresent();
   const wasPresent = useRef(present);
   useLayoutEffect(() => {
-    // 退场中重开时 Radix 会复用面板，不会再次触发自动聚焦。
-    if (inDialog && present && !wasPresent.current) {
-      search("");
-      highlight(
-        root.current?.querySelector<HTMLElement>(
-          '[data-command-item][aria-disabled="false"]',
-        )?.id,
-      );
-      root.current?.querySelector("input")?.focus({ preventScroll: true });
-    }
-    wasPresent.current = present;
-  }, [inDialog, present]);
-  useLayoutEffect(() => {
     const node = root.current!;
-    const terms = query.trim().toLowerCase().split(/\s+/);
+    const reopening = inDialog && present && !wasPresent.current;
+    wasPresent.current = present;
+    // 退场中重开会复用面板。本次同步直接按空查询过滤，避免旧查询覆盖首项。
+    if (reopening) {
+      search("");
+      node.querySelector("input")?.focus({ preventScroll: true });
+    }
+    const terms = (reopening ? "" : query).trim().toLowerCase().split(/\s+/);
     // 以实际挂载的文本和 DOM 顺序匹配，兼容异步列表、图标和自定义包装。
-    function sync() {
+    function sync(reset = false) {
       const visible = Array.from(
         node.querySelectorAll<HTMLElement>("[data-command-item]"),
       ).filter((item) => {
@@ -82,13 +76,13 @@ export function Command({
         (item) => item.getAttribute("aria-disabled") !== "true",
       );
       highlight((previous) =>
-        options.current.some((item) => item.id === previous)
+        !reset && options.current.some((item) => item.id === previous)
           ? previous
           : options.current[0]?.id,
       );
     }
-    sync();
-    const observer = new MutationObserver(sync);
+    sync(reopening);
+    const observer = new MutationObserver(() => sync());
     observer.observe(node, {
       subtree: true,
       childList: true,
@@ -96,11 +90,19 @@ export function Command({
       attributeFilter: ["aria-disabled", "data-command-item"],
     });
     return () => observer.disconnect();
-  }, [query, children]);
+  }, [query, children, present, inDialog]);
   useLayoutEffect(() => {
-    options.current
-      .find((item) => item.id === active)
-      ?.scrollIntoView?.({ block: "nearest" });
+    const node = root.current!;
+    if (!node.contains(node.ownerDocument.activeElement)) return;
+    const item = options.current.find((item) => item.id === active);
+    const list = item?.closest<HTMLElement>('[role="listbox"]');
+    if (!item || !list || !node.contains(list)) return;
+    // scrollIntoView 会连带滚动宿主。仅补偿当前项超出列表视口的距离。
+    const top = list.getBoundingClientRect().top + list.clientTop;
+    const bottom = top + list.clientHeight;
+    const rect = item.getBoundingClientRect();
+    if (rect.top < top) list.scrollTop += rect.top - top;
+    else if (rect.bottom > bottom) list.scrollTop += rect.bottom - bottom;
   }, [active, query]);
   return (
     <Context.Provider

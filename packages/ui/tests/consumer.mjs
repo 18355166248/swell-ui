@@ -47,6 +47,7 @@ try {
     JSON.stringify({ private: true, type: "module" }),
   );
   const imports = `import {
+    DataTable as RootTable, Tabs as RootTabs, Sidebar as RootSidebar,
     AlertDialog, AlertDialogTrigger, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent,
     AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
     Popover, PopoverAnchor, PopoverTrigger, PopoverContent, PopoverClose,
@@ -67,7 +68,11 @@ try {
   } from "@swell/ui";
   import { BottomSheet, ActionSheet, MobileTabBar, useToast as mobileToast } from "@swell/ui/mobile";
   import { Menu, ContextMenu as DesktopMenu, FloatingDock as DesktopDock, ButtonGroup as DesktopGroup } from "@swell/ui/desktop";
-  import { Textarea as AdminTextarea, Select as AdminSelect, ToastProvider as AdminToastProvider } from "@swell/ui/admin";`;
+  import {
+    Alert, AlertDescription, AlertTitle, Breadcrumb, BreadcrumbList, BreadcrumbLink, BreadcrumbPage, BreadcrumbItem, BreadcrumbSeparator,
+    Form, Field, FieldLabel, FieldDescription, FieldError, Combobox, DataTable, Pagination, Skeleton,
+    SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarItem, SidebarTrigger,
+    Tabs, TabsList, TabsTrigger, TabsContent, Textarea as AdminTextarea, Select as AdminSelect, ToastProvider as AdminToastProvider } from "@swell/ui/admin";`;
   execFileSync(process.execPath, ["--input-type=module", "--eval", imports], {
     cwd: host,
     stdio: "inherit",
@@ -86,6 +91,11 @@ try {
       TiltCard3DItemProps, AnimatedBeamProps, TracingBeamProps, BackgroundBeamsProps, TextScrambleProps, LayoutTextFlipProps
     } from "@swell/ui";
     import type { BottomSheetProps, ActionSheetGroup, MobileTabBarItem } from "@swell/ui/mobile";
+    import type { ComboboxProps, DataTableColumn, DataTableSort } from "@swell/ui/admin";
+    const columns: DataTableColumn<{id: number; title: string}>[] = [{key:"title",title:"标题",cell: row=>row.title, sortable:true}];
+    const sort: DataTableSort = {key:"title",direction:"asc"};
+    // @ts-expect-error 多选只能接收数组
+    const invalidCombo: ComboboxProps = {options:[], multiple:true, value:"one"};
     const sheet: BottomSheetProps = { title: "详情", snapPoints: [0.45, 0.85], onOpenChange: open => !open };
     const groups: ActionSheetGroup[] = [{items:[{label:"删除",destructive:true, onSelect: () => {}}]}];
     const tabs: MobileTabBarItem[] = [{value:"notes",label:"笔记",icon:<svg/>,badge:3}];
@@ -136,6 +146,23 @@ try {
         <ActionSheet title="操作" groups={groups} />
         <MobileTabBar items={tabs} value="notes" onValueChange={value=>value.toUpperCase()} />
         <DesktopGroup aria-label="桌面操作"><Menu/><DesktopMenu/><DesktopDock items={items}/></DesktopGroup>
+        <SidebarProvider>
+          <Sidebar><SidebarHeader>管理</SidebarHeader><SidebarContent><SidebarGroup>
+            <SidebarItem active icon={<svg/>}>首页</SidebarItem>
+          </SidebarGroup></SidebarContent><SidebarFooter/></Sidebar><SidebarTrigger/>
+          <Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="/">首页</BreadcrumbLink></BreadcrumbItem>
+            <BreadcrumbSeparator/><BreadcrumbItem><BreadcrumbPage>详情</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+          <Alert variant="success" closable><AlertTitle>完成</AlertTitle><AlertDescription>详情</AlertDescription></Alert>
+          <Form onSubmit={event=>event.preventDefault()}><Field><FieldLabel>名称</FieldLabel>
+            <Combobox options={[]} surface="glass" onValueChange={value=>value.toUpperCase()}/>
+            <FieldDescription>请填写</FieldDescription><FieldError>必填</FieldError>
+          </Field><Combobox multiple options={[]} onValueChange={values=>values.map(value=>value.toUpperCase())}/></Form>
+          <DataTable data={[{id:1,title:"名称"}]} rowKey={row=>row.id} columns={columns} defaultSort={sort} selectable
+            onSortChange={next=>next.direction.toUpperCase()} onSelectedKeysChange={keys=>keys.map(String)}/>
+          <Pagination page={1} total={100} pageSize={10} onPageChange={page=>page.toFixed()}/>
+          <Tabs defaultValue="detail"><TabsList><TabsTrigger value="detail">详情</TabsTrigger></TabsList>
+            <TabsContent value="detail"><Skeleton variant="circle"/></TabsContent></Tabs>
+        </SidebarProvider>
         <AdminToastProvider><AdminTextarea/><AdminSelect options={[]}/></AdminToastProvider>
         <Card layout="position" transition={{ duration: 0.1, ease: "easeOut" }}
           onTap={(event, info) => { event.preventDefault(); info.point.x.toFixed(); }}>

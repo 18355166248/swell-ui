@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import {
   AudioLines,
   Boxes,
+  PanelsTopLeft,
   Check,
   CircleAlert,
   Layers,
@@ -115,6 +116,7 @@ const icons = {
   "button-materials": SlidersHorizontal,
   lab: AudioLines,
   mobile: Smartphone,
+  admin: PanelsTopLeft,
 };
 
 export function SiteDock({

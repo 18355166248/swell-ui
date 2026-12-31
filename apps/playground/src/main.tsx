@@ -1,4 +1,4 @@
-import { StrictMode, useLayoutEffect } from "react";
+import { lazy, StrictMode, Suspense, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Moon, Pause, Play, Sun } from "lucide-react";
 import {
@@ -30,6 +30,8 @@ import { pages, categories, materials, type Page } from "./site/routes.js";
 import { useNavigation, useSession } from "./site/navigation.js";
 import "./site/site.css";
 import "./site/showcase.css";
+
+const AdminPreview = lazy(() => import("./AdminPreview.js"));
 
 function App() {
   const [dark, setDark] = useSession(
@@ -203,6 +205,11 @@ function App() {
                   material={active}
                   onMaterial={changeMaterial}
                 />
+              )}
+              {page.id === "admin" && (
+                <Suspense fallback={null}>
+                  <AdminPreview />
+                </Suspense>
               )}
               {page.id === "mobile" && (
                 <MobilePreview dark={dark} toggleTheme={toggleTheme} />

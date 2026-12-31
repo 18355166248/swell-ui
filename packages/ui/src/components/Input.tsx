@@ -1,3 +1,4 @@
+import { useFieldControl } from "./admin/FieldContext.js";
 import { X } from "lucide-react";
 import { AnimatePresence, motion, type AnimationOptions } from "motion/react";
 import {
@@ -44,6 +45,7 @@ export function Input({
 }: InputProps) {
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!, []);
+  const fieldProps = useFieldControl(props);
   const reduced = useMotionPreference();
   const shake = {
     duration: reduced ? 0 : 0.26,
@@ -100,12 +102,15 @@ export function Input({
       )}
       <input
         {...props}
+        {...fieldProps}
         ref={input}
         value={value}
         defaultValue={defaultValue}
         disabled={disabled}
         readOnly={readOnly}
-        aria-invalid={error || props["aria-invalid"]}
+        aria-invalid={
+          error || (fieldProps["aria-invalid"] ?? props["aria-invalid"])
+        }
         className="sw-control sw-input-field swell:h-full swell:min-w-0 swell:flex-1 swell:cursor-text swell:text-sw-ink swell:placeholder:text-sw-muted swell:focus-visible:outline-none"
         onChange={(event) => {
           if (value === undefined) setFilled(!!event.currentTarget.value);

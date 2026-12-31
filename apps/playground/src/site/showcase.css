@@ -600,3 +600,37 @@ html:has(.site) {
     width: min(13vw, 44px);
   }
 }
+
+/* 六个入口和两项快捷操作在窄屏上保持可见。 */
+@media (max-width: 960px) {
+  .site header .site-link {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 820px) {
+  .site header .site-link span:first-child {
+    display: none;
+  }
+  .site header .site-link span:last-child {
+    display: inline;
+  }
+}
+@media (max-width: 450px) {
+  .site header .site-link {
+    padding-inline: clamp(2px, calc((100vw - 339px) / 12), 8px);
+    font-size: 12px;
+  }
+  .site-dock > div {
+    gap: 0;
+    padding: 4px;
+  }
+  .site-dock button:nth-last-child(2) {
+    margin-left: 0;
+  }
+  .site-dock button:nth-last-child(2)::before {
+    display: none;
+  }
+  .site-dock button {
+    width: min(44px, calc((100vw - 20px) / 8));
+  }
+}

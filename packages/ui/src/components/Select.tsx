@@ -1,3 +1,4 @@
+import { useFieldControl } from "./admin/FieldContext.js";
 import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { motion, useComposedRefs } from "motion/react";
@@ -139,6 +140,7 @@ export function SelectTrigger({
 }: SelectTriggerProps) {
   const { visible, mounted, trigger } = useContext(SelectContext)!;
   const triggerRef = useComposedRefs(ref, trigger);
+  const field = useFieldControl(props);
   return (
     <RadixSelect.Trigger
       // forceMount 期间保留触发器供退场时读屏聚焦。
@@ -146,6 +148,7 @@ export function SelectTrigger({
       ref={triggerRef}
       data-size={size}
       {...props}
+      {...field}
       className={cn(
         "sw-control sw-select-trigger swell:inline-flex swell:items-center swell:justify-between swell:rounded-sw-control swell:border swell:border-sw-line swell:bg-sw-surface swell:text-sw-ink swell:data-placeholder:text-sw-muted swell:disabled:opacity-55",
         sizes[size],

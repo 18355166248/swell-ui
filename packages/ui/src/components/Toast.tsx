@@ -11,7 +11,11 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from "react";
-import { rubberBand, trackVelocity } from "../motion/gesture.js";
+import {
+  gestureTolerance,
+  rubberBand,
+  trackVelocity,
+} from "../motion/gesture.js";
 import { easeOut, spring } from "../motion/presets.js";
 import { useMotionPreference } from "../motion/useMotionPreference.js";
 import { cn } from "../utils/cn.js";
@@ -167,9 +171,10 @@ function Toast({ id, message, variant, duration }: ToastItem) {
         if (!start || start.id !== event.pointerId) return;
         const dx = event.clientX - start.x;
         const vx = start.velocity(event.clientX, event.timeStamp);
-        const flick = Math.abs(dx) > 20 && Math.abs(vx) > 500;
+        const flick =
+          Math.abs(dx) > 20 + gestureTolerance && Math.abs(vx) > 500;
         if (
-          (Math.abs(dx) >= 60 || flick) &&
+          (Math.abs(dx) >= 60 - gestureTolerance || flick) &&
           Math.abs(dx) > Math.abs(event.clientY - start.y)
         ) {
           swipe.current = null;

@@ -34,12 +34,24 @@ function pointerTarget(element: HTMLElement) {
     },
   );
   element.setPointerCapture = vi.fn();
-  return (x: number, y: number, cancel = false, duration = 300) => {
-    fireEvent.pointerDown(element, { clientX: 0, clientY: 0 });
-    const end = { clientX: x, clientY: y, timeStamp: 1000 + duration };
-    fireEvent.pointerMove(element, end);
+  return (
+    dx: number,
+    dy: number,
+    cancel = false,
+    duration = 300,
+    x = 0,
+    y = 0,
+  ) => {
+    // 真实触摸事件对每个坐标独立使用单精度，不能直接用整数位移模拟 DPR 3。
+    const sample = (t: number) => ({
+      clientX: Math.fround(x + dx * t),
+      clientY: Math.fround(y + dy * t),
+      timeStamp: 1000 + duration * t,
+    });
+    fireEvent.pointerDown(element, sample(0));
+    fireEvent.pointerMove(element, sample(1));
     if (cancel) fireEvent.pointerCancel(element);
-    else fireEvent.pointerUp(element, end);
+    else fireEvent.pointerUp(element, sample(1));
   };
 }
 
@@ -148,13 +160,13 @@ it("BottomSheet 从高档回落中再次下拉，按容器高度判断最低档�
   expect(change).toHaveBeenCalledWith(false);
 });
 
-function gestureSheet(reduced = false) {
+function gestureSheet(reduced = false, snapPoints = [0.25, 0.5, 0.75]) {
   render(
     <SwellMotionProvider reducedMotion={reduced ? "always" : "never"}>
       <BottomSheet
         defaultOpen
         title="轻划"
-        snapPoints={[0.25, 0.5, 0.75]}
+        snapPoints={snapPoints}
         disableExitAnimation
       />
     </SwellMotionProvider>,
@@ -189,6 +201,41 @@ it("BottomSheet 轻划只切相邻档，最低档快划关闭，严格区分 24p
   expect(panel).not.toBeInTheDocument();
 });
 
+it.each(["上", "下"])(
+  "BottomSheet 密集三档向%s快划即使越界也只切一档",
+  (direction) => {
+    const { panel, handle, drag } = gestureSheet(false, [0.45, 0.48, 0.51]);
+    if (direction === "上") {
+      drag(0, -49, false, 55);
+    } else {
+      fireEvent.keyDown(handle, { key: "ArrowUp" });
+      fireEvent.keyDown(handle, { key: "ArrowUp" });
+      expect(panel.style.height).toBe("51%");
+      drag(0, 129, false, 135);
+    }
+    expect(panel).toBeInTheDocument();
+    expect(panel.style.height).toBe("48%");
+  },
+);
+
+it("BottomSheet DPR 3 分数起点慢拖 80px 保留，超过 80px 关闭", () => {
+  const { panel, drag } = gestureSheet();
+  drag(0, 80, false, 300, 0, 462 + 2 / 3);
+  expect(panel).toBeInTheDocument();
+  drag(0, 80 + 1 / 3, false, 300, 0, 462 + 2 / 3);
+  expect(panel).not.toBeInTheDocument();
+});
+
+it("BottomSheet DPR 3 分数起点快划严格超过 24px 才切档或关闭", () => {
+  const { panel, drag } = gestureSheet();
+  drag(0, 24, false, 30, 0, 500 + 2 / 3);
+  expect(panel).toBeInTheDocument();
+  drag(0, -24, false, 30, 0, 139 + 2 / 3);
+  expect(panel.style.height).toBe("25%");
+  drag(0, -24 - 1 / 3, false, 30, 0, 139 + 2 / 3);
+  expect(panel.style.height).toBe("50%");
+});
+
 it("BottomSheet 只按末段速度判定，停住后松手不触发快划", () => {
   const { panel, handle } = gestureSheet();
   fireEvent.pointerDown(handle);
@@ -206,12 +253,14 @@ it.each([false, true])(
   "BottomSheet 越界阻尼和最高档回弹，减弱动效 %s",
   (reduced) => {
     const { panel, handle } = gestureSheet(reduced);
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
     fireEvent.pointerDown(handle);
-    fireEvent.pointerMove(handle, { clientY: -520, timeStamp: 1040 });
+    fireEvent.pointerMove(handle, { clientY: -120, timeStamp: 1040 });
     expect(panel.style.height).toBe(reduced ? "600px" : "660px");
-    fireEvent.pointerMove(handle, { clientY: -640, timeStamp: 1050 });
+    fireEvent.pointerMove(handle, { clientY: -240, timeStamp: 1050 });
     expect(panel.style.height).toBe(reduced ? "600px" : "680px");
-    fireEvent.pointerUp(handle, { clientY: -640, timeStamp: 1060 });
+    fireEvent.pointerUp(handle, { clientY: -240, timeStamp: 1060 });
     expect(panel.style.height).toBe("75%");
     expect(panel.style.transition).toContain(reduced ? "none" : "linear(");
   },
@@ -399,6 +448,22 @@ it.each([-1, 1])(
     await waitFor(() => expect(toast).not.toBeInTheDocument());
   },
 );
+
+it("Toast DPR 3 分数起点慢拖 60px 即关闭", async () => {
+  const { toast, drag } = gestureToast();
+  drag(-60 + 1 / 3, 0, false, 300, 150 + 1 / 3);
+  expect(toast.style.translate).toBe("0px");
+  drag(-60, 0, false, 300, 150 + 1 / 3);
+  await waitFor(() => expect(toast).not.toBeInTheDocument());
+});
+
+it("Toast DPR 3 分数起点快划严格超过 20px 才关闭", async () => {
+  const { toast, drag } = gestureToast();
+  drag(-20, 0, false, 30, 139 + 2 / 3);
+  expect(toast.style.translate).toBe("0px");
+  drag(-20 - 1 / 3, 0, false, 30, 139 + 2 / 3);
+  await waitFor(() => expect(toast).not.toBeInTheDocument());
+});
 
 it("Toast 松手前快速反向甩动，按释放速度的绝对值判定", async () => {
   const { toast } = gestureToast();

@@ -126,7 +126,7 @@ import { ActionSheet, BottomSheet, MobileTabBar } from "@swell/ui/mobile";
 />;
 ```
 
-两个面板都支持 `open`、`defaultOpen`、`onOpenChange`、`disableExitAnimation` 和 `container`。BottomSheet 从最低档打开。慢拖至最低档下方超过 `dismissThreshold`（默认 80 px）时关闭。快划超过 24 px 且松手速度超过 450 px/s 时，向上或向下切一档，在最低档向下快划则关闭。上拉越过最高档时会有阻尼，松手后回弹。面板与导航支持 `surface`，导航的位置由宿主布局决定。需要主动减弱动效时使用 `<SwellMotionProvider reducedMotion="always">`，默认跟随系统。
+两个面板都支持 `open`、`defaultOpen`、`onOpenChange`、`disableExitAnimation` 和 `container`。BottomSheet 从最低档打开。慢拖至最低档下方超过 `dismissThreshold`（默认 80 px）时关闭。快划超过 24 px 且松手速度超过 450 px/s 时，以按下时的档位为准向上或向下切一档，即使划过多个档位也只切一档。只有从最低档向下快划才会关闭。在最高档继续上拉时会有阻尼，松手后回弹。面板与导航支持 `surface`，导航的位置由宿主布局决定。需要主动减弱动效时使用 `<SwellMotionProvider reducedMotion="always">`，默认跟随系统。
 
 粗指针设备默认使用 44 px 触控热区。全屏 WebView 请在 viewport 中配置 `viewport-fit=cover`，并按需覆盖 `--swell-safe-top`、`--swell-safe-right`、`--swell-safe-bottom`、`--swell-safe-left`。通知横滑达到 60 px 即关闭，快划超过 20 px 且松手速度超过 500 px/s 也可关闭。
 

@@ -29,13 +29,20 @@ async function heightIs(ratio) {
     { timeout: 4000 },
   );
 }
-async function swipe(selector, dx, dy, duration = 360) {
+async function swipe(selector, dx, dy, duration = 360, origin = {}) {
   await page.snapshot();
-  const [x, y] = await page.evaluate((selector) => {
-    const r = document.querySelector(selector).getBoundingClientRect();
-    // 回弹中的小数坐标在触摸事件里会分别舍入，60px 可能变成 59.999992px。
-    return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
-  }, selector);
+  const [x, y] = await page.evaluate(
+    ({ selector, origin }) => {
+      const node = document.querySelector(selector);
+      const r = node.getBoundingClientRect();
+      const x = origin.x ?? r.left + r.width / 2;
+      const y = origin.y ?? r.top + r.height / 2;
+      if (!node.contains(document.elementFromPoint(x, y)))
+        throw Error("触点未命中 " + selector + " " + [x, y, r.top, r.bottom]);
+      return [x, y];
+    },
+    { selector, origin },
+  );
   // 显式指定每个触点的事件时间，避免把 CDP 的调用耗时当成手势速度。
   const start = Date.now() - duration;
   for (let i = 0; i <= 6; i++) {
@@ -71,7 +78,7 @@ async function waitForPanelEntry() {
     { timeout: 4000 },
   );
 }
-async function checkDismissBoundary(frameHeight) {
+async function checkDismissBoundary(frameHeight, origin) {
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
   await waitForPanelEntry();
@@ -82,8 +89,8 @@ async function checkDismissBoundary(frameHeight) {
       .getBoundingClientRect().height,
   ]);
   assert.equal(actual, frameHeight);
-  for (const delta of [79, 80]) {
-    await swipe(handle, 0, delta);
+  for (const delta of [24, 79, 80]) {
+    await swipe(handle, 0, delta, delta === 24 ? 30 : 360, origin);
     // 等待完整回弹，避免下一次拖拽从切档中间帧开始。
     await page.waitForFunction(
       (start) => {
@@ -100,13 +107,13 @@ async function checkDismissBoundary(frameHeight) {
       { timeout: 4000 },
     );
   }
-  await swipe(handle, 0, 81);
+  await swipe(handle, 0, 81, 360, origin);
   await noPanel();
   console.log(
     "BottomSheet 容器和最低档高度",
     actual,
     start,
-    "79px / 80px 保持打开，81px 关闭",
+    "快划 24px、慢拖 79px / 80px 保持打开，81px 关闭",
   );
 }
 try {
@@ -195,7 +202,7 @@ try {
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 375,
     height: 812,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 3,
     mobile: true,
   });
   await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
@@ -204,7 +211,9 @@ try {
   });
   await page.reload();
   await page.waitForSelector(phone);
-  await checkDismissBoundary(514);
+  assert.equal(await page.evaluate(() => devicePixelRatio), 3);
+  // 跨过 512px 时起止坐标的浮点精度不同，24 和 80 都可能被放大。
+  await checkDismissBoundary(514, { y: 500 + 2 / 3 });
   await click(".mobile-list button:first-child");
   await heightIs(0.45);
   await waitForPanelEntry();
@@ -398,25 +407,31 @@ try {
     ["手记已收藏"],
   );
   const toast = ".mobile-toast .sw-toast";
-  await swipe(toast, -59, 0);
-  await page.waitForFunction(
-    (selector) => {
-      const item = document.querySelector(selector);
-      return (
-        item &&
-        getComputedStyle(item).translate === "0px" &&
-        !item
-          .getAnimations()
-          .some(
-            (animation) =>
-              animation.playState === "running" || animation.pending,
-          )
-      );
-    },
-    toast,
-    { timeout: 4000 },
-  );
-  await swipe(toast, -60, 0);
+  // 跨过 128px 的分数坐标，分别覆盖 20px 被放大和 60px 被缩小。
+  for (const [dx, duration, x] of [
+    [-20, 30, 139 + 2 / 3],
+    [-59, 360, 150 + 1 / 3],
+  ]) {
+    await swipe(toast, dx, 0, duration, { x });
+    await page.waitForFunction(
+      (selector) => {
+        const item = document.querySelector(selector);
+        return (
+          item &&
+          getComputedStyle(item).translate === "0px" &&
+          !item
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === "running" || animation.pending,
+            )
+        );
+      },
+      toast,
+      { timeout: 4000 },
+    );
+  }
+  await swipe(toast, -60, 0, 360, { x: 150 + 1 / 3 });
   await page.waitForFunction(
     () => !document.querySelector(".mobile-toast .sw-toast"),
   );
@@ -426,7 +441,9 @@ try {
   await page.waitForFunction(
     () => !document.querySelector(".mobile-toast .sw-toast"),
   );
-  console.log("Toast 59px 保留、60px 关闭、36px 快划关闭通过");
+  console.log(
+    "Toast DPR 3 分数起点快划 20px 和慢拖 59px 保留、60px 关闭、36px 快划关闭通过",
+  );
   await click(".mobile-list button:last-child");
   await page.waitForSelector(toast);
   await swipe(".mobile-toast .sw-toast", -110, 0);

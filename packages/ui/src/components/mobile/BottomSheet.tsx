@@ -6,7 +6,11 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { rubberBand, trackVelocity } from "../../motion/gesture.js";
+import {
+  gestureTolerance,
+  rubberBand,
+  trackVelocity,
+} from "../../motion/gesture.js";
 import { useMotionPreference } from "../../motion/useMotionPreference.js";
 import { cn } from "../../utils/cn.js";
 import { DialogPanel } from "../DialogPanel.js";
@@ -73,6 +77,7 @@ export function BottomSheet({
     y: number;
     start: number;
     available: number;
+    snapIndex: number;
     velocity: ReturnType<typeof trackVelocity>;
   } | null>(null);
   const moved = useRef(false);
@@ -136,6 +141,7 @@ export function BottomSheet({
               y: event.clientY,
               start,
               available,
+              snapIndex: Math.min(index, points.length - 1),
               velocity: trackVelocity(event.clientY, event.timeStamp),
             };
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -162,41 +168,32 @@ export function BottomSheet({
             const delta = event.clientY - current.y;
             if (Math.abs(delta) < 4 && !moved.current) return;
             moved.current = true;
-            const next = current.start - delta;
+            // 快划优先按起始档位切一档。密集档位下，即使手指已越界也不跨档。
+            const vy = current.velocity(event.clientY, event.timeStamp);
+            if (
+              Math.abs(delta) > 24 + gestureTolerance &&
+              Math.sign(delta) * vy > 450
+            ) {
+              const last = points.length - 1;
+              const snapIndex = Math.min(current.snapIndex, last);
+              if (vy < 0) setIndex(Math.min(snapIndex + 1, last));
+              else if (snapIndex === 0) change(false);
+              else setIndex(snapIndex - 1);
+              return;
+            }
             // 最低档的实际布局与百分比计算可能相差亚像素。只消除起点误差，
             // 保留实际拖动距离和切档中断时尚未到达最低档的距离。
             const aboveLowest = current.start - points[0] * current.available;
             const beyondLowest =
               Math.abs(aboveLowest) < 0.5 ? delta : delta - aboveLowest;
-            if (beyondLowest > Math.max(0, dismissThreshold)) {
+            if (
+              beyondLowest >
+              Math.max(0, dismissThreshold) + gestureTolerance
+            ) {
               change(false);
               return;
             }
-            const vy = current.velocity(event.clientY, event.timeStamp);
-            // 从手指按下时的实际高度找相邻档位，切档尚未结束时不能用目标 index。
-            if (delta > 24 && vy > 450) {
-              let lower = points.length - 1;
-              while (
-                lower >= 0 &&
-                points[lower] * current.available >= current.start - 0.5
-              )
-                lower--;
-              if (lower < 0) change(false);
-              else setIndex(lower);
-              return;
-            }
-            if (delta < -24 && vy < -450) {
-              const higher = points.findIndex(
-                (n) => n * current.available > current.start + 0.5,
-              );
-              const last = points.length - 1;
-              setIndex(
-                higher < 0 || next >= points[last] * current.available
-                  ? last
-                  : higher,
-              );
-              return;
-            }
+            const next = current.start - delta;
             const distance = (n: number) =>
               Math.abs(n * current.available - next);
             setIndex(

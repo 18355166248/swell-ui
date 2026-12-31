@@ -46,6 +46,43 @@ async function swipe(selector, dx, dy) {
     touchPoints: [],
   });
 }
+async function checkDismissBoundary(frameHeight) {
+  await click(".mobile-list button:first-child");
+  await heightIs(0.45);
+  const [actual, start] = await page.evaluate(() => [
+    document.querySelector(".mobile-phone").clientHeight,
+    document
+      .querySelector(".mobile-phone [role=dialog]")
+      .getBoundingClientRect().height,
+  ]);
+  assert.equal(actual, frameHeight);
+  for (const delta of [79, 80]) {
+    await swipe(handle, 0, delta);
+    // 等待完整回弹，避免下一次拖拽从切档中间帧开始。
+    await page.waitForFunction(
+      (start) => {
+        const panel = document.querySelector(".mobile-phone [role=dialog]");
+        return (
+          panel?.dataset.state === "open" &&
+          panel.getBoundingClientRect().height === start &&
+          !panel
+            .getAnimations()
+            .some((animation) => animation.transitionProperty === "height")
+        );
+      },
+      start,
+      { timeout: 4000 },
+    );
+  }
+  await swipe(handle, 0, 81);
+  await noPanel();
+  console.log(
+    "BottomSheet 容器和最低档高度",
+    actual,
+    start,
+    "79px / 80px 保持打开，81px 关闭",
+  );
+}
 try {
   await page.cdp("egoAutomated.disable");
   await page.cdp("Runtime.enable");
@@ -69,6 +106,9 @@ try {
     }),
     [375, 812],
   );
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await checkDismissBoundary(812);
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
   // 将现有 Dock 限制在窄容器里，检查聚焦末项会横向滚动，提示不被裁剪。
   await page.evaluate(() => {
     document.querySelector(".site-dock").style.width = "198px";
@@ -138,6 +178,7 @@ try {
   });
   await page.reload();
   await page.waitForSelector(phone);
+  await checkDismissBoundary(514);
   const layout = await page.evaluate(() => {
     const header = document.querySelector("header nav");
     const box = document.querySelector(".mobile-targets [role=checkbox]");

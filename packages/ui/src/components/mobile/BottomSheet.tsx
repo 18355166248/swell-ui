@@ -153,10 +153,12 @@ export function BottomSheet({
             if (Math.abs(delta) < 4 && !moved.current) return;
             moved.current = true;
             const next = current.start - delta;
-            if (
-              next <
-              points[0] * current.available - Math.max(0, dismissThreshold)
-            ) {
+            // 最低档的实际布局与百分比计算可能相差亚像素。只消除起点误差，
+            // 保留实际拖动距离和切档中断时尚未到达最低档的距离。
+            const aboveLowest = current.start - points[0] * current.available;
+            const beyondLowest =
+              Math.abs(aboveLowest) < 0.5 ? delta : delta - aboveLowest;
+            if (beyondLowest > Math.max(0, dismissThreshold)) {
               change(false);
               return;
             }

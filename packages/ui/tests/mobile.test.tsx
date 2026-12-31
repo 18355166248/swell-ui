@@ -71,6 +71,41 @@ it("BottomSheet 按可用高度吸附，取消不切档，下拉关闭后重新�
   expect(screen.getByRole("dialog").style.height).toBe("45%");
 });
 
+it.each([
+  [514, 231.296875],
+  [812, 365.390625],
+])("BottomSheet 容器 %ipx 最低档严格超过 80px 才关闭", (available, start) => {
+  const change = vi.fn();
+  render(
+    <BottomSheet
+      title="关闭边界"
+      defaultOpen
+      onOpenChange={change}
+      disableExitAnimation
+    />,
+  );
+  const panel = screen.getByRole("dialog");
+  vi.spyOn(
+    panel.previousElementSibling!,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 0, 375, available));
+  vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 375, start),
+  );
+  const drag = pointerTarget(
+    screen.getByRole("button", { name: "调整面板高度" }),
+  );
+  for (const delta of [79, 80]) {
+    drag(0, delta);
+    expect(change).not.toHaveBeenCalled();
+    expect(panel).toBeInTheDocument();
+    expect(panel.style.height).toBe("45%");
+  }
+  drag(0, 81);
+  expect(change).toHaveBeenCalledExactlyOnceWith(false);
+  expect(panel).not.toBeInTheDocument();
+});
+
 it("BottomSheet 从高档回落中再次下拉，按容器高度判断最低档和关闭阈值", () => {
   const change = vi.fn();
   render(
